@@ -363,3 +363,10 @@ Antes de implementar o jogo completo, produza um documento de arquitetura e um p
 Priorize provar cedo que o combate é divertido e que a câmera, o mapa e a rede funcionam nos computadores pretendidos. Preserve as regras obrigatórias e identifique claramente qualquer compromisso entre fidelidade visual, latência e desempenho.
 
 
+
+## 16. Modos, comunicação e distribuição
+
+- Solo usa equipes de um, Duo de dois e Squad de até cinco. A vitória pertence à última equipe com sobreviventes. Solo não oferece ritual por aliado. Na sala de teste o primeiro cliente escolhe com N. Separar filas por modo quando houver matchmaking.
+- Chat de texto por equipe com Y. Enter envia e Esc cancela. Microfone e proximidade começam desligados. M ativa o microfone, T transmite à equipe, P permite proximidade e H transmite a até 20 metros. H tem prioridade. Estas teclas substituem a proposta da seção 8 para evitar conflito com espectador e loja.
+- Validar volume, direção, privacidade, captura e reconexão com dois computadores. Faltam silenciamento individual, controles remapeáveis e compressão de voz.
+- O launcher Windows consulta a última release no GitHub, compara SHA-256, instala o pacote completo em pasta por versão e preserva a instalação anterior em caso de falha de download. O launcher em si é atualizado manualmente.
