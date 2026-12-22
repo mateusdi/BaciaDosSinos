@@ -28,7 +28,7 @@ def snapshot(sock):
 
 
 def check(binary):
-    env = dict(os.environ, GAME_PORT="0", GAME_PLAYERS="2", GAME_TICKS="45")
+    env = dict(os.environ, GAME_PROTOCOL="1", GAME_PORT="0", GAME_PLAYERS="2", GAME_TICKS="45")
     with ExitStack() as stack:
         process = stack.enter_context(subprocess.Popen(
             [binary], env=env, stdout=subprocess.PIPE, text=True))
