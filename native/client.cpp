@@ -44,6 +44,7 @@ public:
         if (socket.is_null()) return {};
         for (int i=0; i<32 && socket->get_available_packet_count()>0; ++i) {
             auto b = socket->get_packet();
+            if (b.size()>=7 && b.size()<=326 && b[0]==66 && b[1]==83 && b[2]==2 && (b[3]==3 || b[3]==4)) return b;
             if (b.size()<32 || b.size()>1200 || b.decode_u32(0)!=0x02025342) continue;
             if (b[9]<1 || b[9]>16 || b[10]>18 || b[11]>34 || b[12]>2) continue;
             if (b.size()!=32+28*b[9]+12*b[10]+8*b[11] || b[32]!=b[8]) continue;

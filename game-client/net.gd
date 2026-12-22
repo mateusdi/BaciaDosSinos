@@ -83,6 +83,9 @@ func receive()->bool:
 	for packet_index in 32:
 		var b:=udp.poll()
 		if b.is_empty():break
+		if b[3]!=2:
+			communication.emit(b)
+			continue
 		var now:=Time.get_ticks_msec()
 		var t:=b.decode_u32(4)
 		if t<=tick and now-last_received<1500 and not (header.size()>0 and header[12]==2 and b[12]==0):continue
@@ -112,3 +115,7 @@ func receive()->bool:
 		for cmd in pending:advance(cmd)
 		smooth_error=old-pos if old.distance_to(pos)<1.5 else Vector3.ZERO
 	return updated
+
+signal communication(packet:PackedByteArray)
+func transport_peer()->PacketPeer:
+	return secure if online else transport

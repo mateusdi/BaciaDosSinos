@@ -45,16 +45,16 @@ func _process(_delta):
 			clients.remove_at(i)
 			continue
 		if status!=PacketPeerDTLS.STATUS_CONNECTED:continue
-		c.budget=minf(6,c.budget+0.045*(now-c.stamp))
+		c.budget=minf(6,c.budget+0.075*(now-c.stamp))
 		c.stamp=now
 		for n in 8:
 			if peer.get_available_packet_count()==0:break
 			var data:=peer.get_packet()
-			if data.size()==22 and data.decode_u32(0)==0x01025342 and c.budget>=1:
+			if data.size()>=7 and data.size()<=326 and data.decode_u32(0) in [0x01025342,0x03025342,0x04025342] and c.budget>=1:
 				c.budget-=1
 				c.last=now
 				local.put_packet(data)
-		for n in 4:
+		for n in 12:
 			if local.get_available_packet_count()==0:break
 			var data:=local.get_packet()
 			if data.size()<=1200:peer.put_packet(data)

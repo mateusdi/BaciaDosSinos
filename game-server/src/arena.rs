@@ -187,6 +187,7 @@ pub struct Arena {
     pub duration: u32,
     pub seed: u32,
     pub size: usize,
+    pub group: usize,
     pub stock: u8,
 }
 impl Arena {
@@ -206,6 +207,7 @@ impl Arena {
             duration,
             seed,
             size,
+            group: 5,
             stock: 20,
         };
         game.generate();
@@ -213,7 +215,7 @@ impl Arena {
     }
     pub fn add(&mut self, class: Class, bot: bool) -> usize {
         let i = self.players.len();
-        let teams = self.size.div_ceil(5).max(2);
+        let teams = self.size.div_ceil(self.group).max(2);
         let angle = std::f32::consts::TAU * (i % teams) as f32 / teams as f32;
         let radius = if teams > 4 { 33. } else { 19. };
         let side = (i / teams) as f32 * 1.8 - 3.6;
@@ -232,7 +234,7 @@ impl Arena {
     }
     pub fn launch(&mut self) {
         while self.players.len() < self.size {
-            let role = (self.players.len() / self.size.div_ceil(5).max(2)) as u8 + 1;
+            let role = (self.players.len() % 5) as u8 + 1;
             self.add(Class::from(role), true);
         }
         self.start = self.tick.max(1);
@@ -349,5 +351,22 @@ impl Arena {
             self.end = now;
             self.winner = surviving;
         }
+    }
+}
+
+impl Arena {
+    pub fn can_hear(&self, sender: usize, listener: usize, nearby: bool) -> bool {
+        let a = &self.players[sender];
+        let b = &self.players[listener];
+        if !nearby {
+            return a.team == b.team;
+        }
+        self.start != 0
+            && self.end == 0
+            && a.life != Life::Waiting
+            && b.life != Life::Waiting
+            && a.pressed(8192)
+            && b.pressed(8192)
+            && (a.pos - b.pos).len() <= 20.
     }
 }

@@ -25,7 +25,7 @@ fn decode(b: &[u8]) -> Option<Input> {
         && (-1..=1).contains(&input.x)
         && (-1..=1).contains(&input.z)
         && input.pitch.abs() <= 1.45
-        && input.buttons < 8192
+        && input.buttons >> 14 != 3
         && (1..=5).contains(&input.class))
     .then_some(input)
 }
@@ -57,7 +57,12 @@ fn snapshot(g: &Arena, id: usize, out: &mut Vec<u8>) {
         if g.end > 0 { 2 } else { u8::from(g.start > 0) },
         g.winner,
         (view + 1) as u8,
-        g.stock,
+        g.stock
+            | (match g.group {
+                1 => 1,
+                2 => 2,
+                _ => 0,
+            } << 6),
     ]);
     out.extend(((g.zone * 100.) as u16).to_le_bytes());
     out.extend(me.money.to_le_bytes());
@@ -186,6 +191,7 @@ pub fn run() -> io::Result<()> {
     let mut deadline = Instant::now();
     let period = Duration::from_secs(1) / HZ;
     let mut late = 0;
+    let mut chat_at = [0u32; 100];
     let mut samples = Vec::with_capacity(1800);
     for tick in 1..=ticks {
         let begin = Instant::now();
@@ -212,6 +218,36 @@ pub fn run() -> io::Result<()> {
                 Err(e) if e.kind() == ErrorKind::ConnectionReset => continue,
                 Err(e) => return Err(e),
             };
+            if (7..=326).contains(&n) && &buf[..3] == b"BS\x02" && matches!(buf[3], 3 | 4) {
+                let Some(i) = peers.iter().position(|p| *p == addr) else {
+                    continue;
+                };
+                if counts[i] >= 5 || buf[4] > 1 {
+                    continue;
+                }
+                counts[i] += 1;
+                if buf[3] == 3 {
+                    if buf[4] != 0 || n > 166 || tick < chat_at[i] {
+                        continue;
+                    }
+                    let Ok(msg) = std::str::from_utf8(&buf[6..n]) else {
+                        continue;
+                    };
+                    if msg.trim().is_empty() || msg.chars().any(char::is_control) {
+                        continue;
+                    }
+                    chat_at[i] = tick + 15;
+                } else if n != 326 {
+                    continue;
+                }
+                buf[5] = (i + 1) as u8;
+                for (j, dest) in peers.iter().enumerate() {
+                    if (i != j || buf[3] == 3) && game.can_hear(i, j, buf[4] == 1) {
+                        let _ = socket.send_to(&buf[..n], dest);
+                    }
+                }
+                continue;
+            }
             let Some(input) = decode(&buf[..n]) else {
                 continue;
             };
@@ -235,6 +271,18 @@ pub fn run() -> io::Result<()> {
                     peers.remove(i);
                     game.players.remove(i);
                 }
+            }
+        }
+        if game.start == 0 && !peers.is_empty() {
+            let group = match game.players[0].input.buttons >> 14 {
+                1 => 1,
+                2 => 2,
+                _ => 5,
+            };
+            let teams = size.div_ceil(group).max(2);
+            game.group = group;
+            for (i, p) in game.players.iter_mut().enumerate() {
+                p.team = (i % teams + 1) as u8;
             }
         }
         game.step();

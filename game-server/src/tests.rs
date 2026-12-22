@@ -178,3 +178,30 @@ fn load() {
         );
     }
 }
+
+#[test]
+fn channel_privacy() {
+    let mut g = setup();
+    assert!(g.can_hear(0, 2, false));
+    assert!(!g.can_hear(0, 1, false));
+    g.players[0].input.buttons = 8192;
+    assert!(!g.can_hear(0, 1, true));
+    g.players[1].input.buttons = 8192;
+    assert!(g.can_hear(0, 1, true));
+    g.players[1].pos = V(40., 0., 0.);
+    assert!(!g.can_hear(0, 1, true));
+    g.players[1].pos = g.players[0].pos;
+    g.players[1].life = Life::Waiting;
+    assert!(!g.can_hear(0, 1, true));
+}
+#[test]
+fn group_limits() {
+    for group in [1, 2, 5] {
+        let mut g = Arena::new(10, 900 * HZ, 1);
+        g.group = group;
+        g.launch();
+        for p in &g.players {
+            assert_eq!(g.players.iter().filter(|q| q.team == p.team).count(), group);
+        }
+    }
+}

@@ -27,6 +27,8 @@ func _draw():
 			label(52,y+32,"0%d"%i,16,GOLD if active else JADE)
 			label(99,y+26,game.NAMES[i],21,GOLD if active else PAPER)
 			label(99,y+48,["","Machado e escudo pesado","Discos orbitais e cura","Arco de tensão e besta","Espada de corrente e adagas","Fogo e campo de gelo"][i],14,Color("dbcdbb"))
+		var selected:int=game.mode if b.is_empty() or b[8]==1 else b[15]>>6
+		label(48,538,("N   " if b.is_empty() or b[8]==1 else "Sala   ")+["Squad","Solo","Duo"][selected],17,GOLD)
 		label(48,570,"1 — 5    Escolher classe",16)
 		label(48,611,"ENTER    Entrar na batalha",21,GOLD)
 		label(48,653,"L    "+("Online   →   Jogar local" if game.remote else "Local   →   Jogar online"),15)

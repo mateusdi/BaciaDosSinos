@@ -5,6 +5,8 @@ const Net=preload("res://net.gd")
 const Hud=preload("res://hud.gd")
 const NAMES=["Moedas","Selvagem","Curandeira","Atirador","Assassino","Mago"]
 const KEYS={KEY_SPACE:1,KEY_Q:8,KEY_TAB:16,KEY_E:32,KEY_B:64,KEY_R:128,KEY_F:256,KEY_G:512,KEY_SHIFT:1024,KEY_V:4096}
+var comms:=preload("res://comms.gd").new()
+var mode:=0
 var net:=Net.new()
 var world:=World.new()
 var cam:=Camera3D.new()
@@ -39,6 +41,10 @@ func _ready():
 	var layer:=CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
+	add_child(comms)
+	comms.setup(layer)
+	comms.net=net
+	net.communication.connect(comms.receive)
 	hud.game=self
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cam.current=true
@@ -83,6 +89,20 @@ func select_role(id:int):
 	preview.position=Vector3(0,2,3)
 
 func _input(event):
+	if comms.line.visible:
+		if event is InputEventKey and event.keycode==KEY_ESCAPE:comms.submit("")
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_Y:
+				comms.line.show()
+				comms.line.grab_focus()
+				get_viewport().set_input_as_handled()
+				return
+			KEY_M:comms.toggle_mic()
+			KEY_P:comms.nearby=not comms.nearby
+			KEY_N:
+				if not ready_to_play:mode=(mode+1)%3
 	if event is InputEventMouseMotion and locked:
 		yaw=wrapf(yaw-event.relative.x*0.0025,-PI,PI)
 		pitch=clampf(pitch-event.relative.y*0.0022,-1.15,1.12)
@@ -98,6 +118,8 @@ func _input(event):
 			remote=not remote
 			if not remote:launch_local()
 			net=Net.new()
+			comms.net=net
+			net.communication.connect(comms.receive)
 			net.connect_game(local_port,world.blocks,remote)
 			ready_to_play=false
 			locked=false
@@ -119,7 +141,7 @@ func start():
 func _physics_process(_dt):
 	var axes:=Vector2.ZERO
 	var buttons:=2048 if ready_to_play else 0
-	if locked:
+	if locked and not comms.line.visible:
 		axes=Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 		for key in KEYS:
 			if Input.is_key_pressed(key):buttons|=KEYS[key]
@@ -131,6 +153,8 @@ func _physics_process(_dt):
 		if timer<1.9:axes.y=-1
 		if timer>1.0 and timer<1.12:buttons|=1
 		if timer>1.4 and timer<2.1:buttons|=2
+	buttons|=mode<<14
+	if comms.nearby:buttons|=8192
 	net.send(axes,yaw,pitch,buttons,role,target,shop if buttons&64 else nearest)
 
 func sync():
@@ -227,7 +251,7 @@ func _process(dt):
 			actor.position=actor.position.lerp(dest,1.0-exp(-45*dt) if local else a)
 			if actor.position.distance_to(dest)>3:actor.position=dest
 			actor.rotation.y=yaw if local else lerp_angle(actor.rotation.y,p.yaw,a)
-			actor.animate(dt,p.vel.slide(Vector3.UP).length(),p.flags,p.pitch)
+			actor.animate(dt,p.vel.slide(Vector3.UP).length(),p.flags,p.pitch,p.vel.y)
 		var focus:Vector3=actors[b[14]].position+Vector3.UP*1.39
 		cam.rotation=Vector3(pitch,yaw,0)
 		cam.fov=lerpf(cam.fov,65.0,1-exp(-9*dt))
