@@ -426,3 +426,7 @@ A tecla F6 alterna resolução 3D de 65%, 80% (inicial) e 100%. A pontuação lo
 Lobby clicável, visitante local sem autenticação, minimapa, barra de ações (Esc libera o ponteiro), espada e escudo do Selvagem, duas lâminas do Assassino, zoom do arco e interpolação visual de disparos por proximidade. Projéteis simultâneos do mesmo tipo podem trocar de rastro. Limite de 60 FPS, 15 sem foco, sombras dinâmicas e MSAA desligados, reutilização de atores, redução de animações distantes e corte de vegetação. Godot renderiza, C++ mantém transporte e previsão. Medir CPU, GPU e FPS em hardware real.
 
 Pendências incluem identidade persistente no backend, Google, Facebook, amigos, convites, filas independentes, validação online e arte final. O visitante local salva somente o apelido. O servidor ainda hospeda uma partida por vez. Clientes que aguardam outra rodada recebem snapshots quando ela acaba.
+
+## 19. Bacia Tática
+
+FPS original em desenvolvimento no diretório tactical, com cliente WebGL sem Godot e servidor separado. Consulte tactical/README.md para teste local e implantação isolada.

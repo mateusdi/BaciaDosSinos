@@ -24,3 +24,5 @@ native/*.os
 
 /launcher/bin/
 /launcher/obj/
+
+/tactical/node_modules/
