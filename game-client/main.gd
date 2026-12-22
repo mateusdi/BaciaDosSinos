@@ -30,6 +30,8 @@ var captures:=0
 var preview:Node3D
 var first_frame:=true
 var samples:=0
+var local_port:=7000
+var remote:=true
 
 func _ready():
 	add_child(world)
@@ -47,18 +49,27 @@ func _ready():
 		if arg.begins_with("--port="):
 			port=int(arg.get_slice("=",1))
 			external=true
-		if arg=="--test":test=true
+			remote=false
+		if arg=="--test":
+			test=true
+			remote=false
+		if arg=="--online":remote=true
 		if arg.begins_with("--shot="):shot_file=arg.get_slice("=",1)
 		if arg.begins_with("--role="):role=clampi(int(arg.get_slice("=",1)),1,5)
-	if not external:
+	local_port=port
+	if not external and not remote:launch_local()
+	net.connect_game(local_port,world.blocks,remote)
+	select_role(role)
+
+func launch_local():
+	if pid<=0:
 		var exe:=OS.get_executable_path().get_base_dir().path_join("game-server.exe" if OS.get_name()=="Windows" else "game-server")
 		if FileAccess.file_exists(exe):
-			port=randi_range(22000,42000)
-			OS.set_environment("GAME_PORT",str(port))
+			local_port=randi_range(22000,42000)
+			OS.set_environment("GAME_PORT",str(local_port))
 			OS.set_environment("GAME_PROTOCOL","2")
 			pid=OS.create_process(exe,[])
-	net.connect_local(port,world.blocks)
-	select_role(role)
+
 
 func _exit_tree():
 	if pid>0 and OS.is_process_running(pid):OS.kill(pid)
@@ -83,6 +94,17 @@ func _input(event):
 			if not locked:get_tree().quit()
 			locked=false
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+		if event.keycode==KEY_L:
+			remote=not remote
+			if not remote:launch_local()
+			net=Net.new()
+			net.connect_game(local_port,world.blocks,remote)
+			ready_to_play=false
+			locked=false
+			preview.visible=true
+			for unit in actors.values():unit.visible=false
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+			return
 		if not ready_to_play:
 			if event.keycode>=KEY_1 and event.keycode<=KEY_5:select_role(event.keycode-KEY_0)
 			if event.keycode==KEY_ENTER:start()

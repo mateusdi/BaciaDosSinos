@@ -9,7 +9,7 @@ using namespace godot;
 
 class BaciaClient : public RefCounted {
     GDCLASS(BaciaClient, RefCounted)
-    Ref<PacketPeerUDP> socket;
+    Ref<PacketPeer> socket;
     std::vector<AABB> blocks;
 
     static float ground(Vector3 p) {
@@ -22,17 +22,17 @@ class BaciaClient : public RefCounted {
 
 protected:
     static void _bind_methods() {
-        ClassDB::bind_method(D_METHOD("open", "port", "walls"), &BaciaClient::open);
+        ClassDB::bind_method(D_METHOD("open", "peer", "walls"), &BaciaClient::open);
         ClassDB::bind_method(D_METHOD("send", "bytes"), &BaciaClient::send);
         ClassDB::bind_method(D_METHOD("poll"), &BaciaClient::poll);
         ClassDB::bind_method(D_METHOD("predict", "pos", "velocity", "motion", "jump"), &BaciaClient::predict);
     }
 public:
-    Error open(int port, const Array &walls) {
-        socket.instantiate();
+    Error open(Ref<PacketPeer> peer, const Array &walls) {
+        socket=peer;
         blocks.clear();
         for (int i = 0; i < walls.size(); ++i) blocks.push_back(walls[i]);
-        return socket->connect_to_host("127.0.0.1", port);
+        return socket.is_valid() ? OK : ERR_INVALID_PARAMETER;
     }
 
     Error send(const PackedByteArray &bytes) {

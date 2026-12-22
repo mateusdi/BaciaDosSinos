@@ -13,10 +13,38 @@ var effects:Array[Dictionary]=[]
 var last_received:=0
 var previous:=0
 
-func connect_local(port:int,blocks:Array):
-	udp.open(port,blocks)
+const HOST="186.202.102.242"
+var transport:=PacketPeerUDP.new()
+var secure:PacketPeerDTLS
+var online:=false
+var connecting:=0
+var walls:Array
+func connect_game(port:int,blocks:Array,remote:bool):
+	walls=blocks
+	online=remote
+	if not online:
+		transport.connect_to_host("127.0.0.1",port)
+		udp.open(transport,blocks)
+		return
+	connecting=Time.get_ticks_msec()
+	transport=PacketPeerUDP.new()
+	transport.connect_to_host(HOST,7001)
+	secure=PacketPeerDTLS.new()
+	var cert:=X509Certificate.new()
+	if cert.load_from_string(FileAccess.get_file_as_string("res://bacia.crt"))!=OK:return
+	secure.connect_to_peer(transport,"bacia.game",TLSOptions.client(cert))
+	udp.open(secure,blocks)
+
+func connected()->bool:
+	if not online:return true
+	secure.poll()
+	if secure.get_status()==PacketPeerDTLS.STATUS_CONNECTED:
+		if Time.get_ticks_msec()-maxi(last_received,connecting)<9500:return true
+	if Time.get_ticks_msec()-connecting>10000:connect_game(7001,walls,true)
+	return false
 
 func send(axes:Vector2,yaw:float,pitch:float,keys:int,role:int,target:int,item:int):
+	if not connected():return
 	seq+=1
 	var b:=PackedByteArray()
 	b.resize(22)
@@ -50,6 +78,7 @@ func xyz(b:PackedByteArray,i:int)->Vector3:
 	return Vector3(b.decode_s16(i),b.decode_s16(i+2),b.decode_s16(i+4))*0.01
 
 func receive()->bool:
+	if not connected():return false
 	var updated:=false
 	for packet_index in 32:
 		var b:=udp.poll()

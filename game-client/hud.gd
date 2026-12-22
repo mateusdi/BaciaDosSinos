@@ -29,7 +29,8 @@ func _draw():
 			label(99,y+48,["","Machado e escudo pesado","Discos orbitais e cura","Arco de tensão e besta","Espada de corrente e adagas","Fogo e campo de gelo"][i],14,Color("dbcdbb"))
 		label(48,570,"1 — 5    Escolher classe",16)
 		label(48,611,"ENTER    Entrar na batalha",21,GOLD)
-		label(48,679,"Conectando ao servidor…" if b.is_empty() else ("Aguardando grupo" if game.ready_to_play else "PARTIDA LOCAL    /    BOTS"),14,JADE)
+		label(48,653,"L    "+("Online   →   Jogar local" if game.remote else "Local   →   Jogar online"),15)
+		label(48,686,"Conectando ao servidor…" if b.is_empty() else ("Aguardando grupo" if game.ready_to_play else ("ONLINE    /    VPS" if game.remote else "PARTIDA LOCAL    /    BOTS")),14,JADE)
 		return
 	var me:Dictionary=game.net.state[b[8]]
 	draw_rect(Rect2(22,20,295,103),DARK)
