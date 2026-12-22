@@ -11,6 +11,14 @@ var until:=0
 var speaker:=""
 var speaking_until:=0
 var channel:=-1
+var muted:Dictionary={}
+var levels:=[1.0,1.0]
+
+func adjust(key:int):
+	var index:=int(key==KEY_F8)
+	levels[index]=fmod(levels[index]+0.25,1.25)
+	message.text=("Equipe" if index==0 else "Proximidade")+" · volume %d%%"%int(levels[index]*100)
+	until=Time.get_ticks_msec()+2500
 
 func setup(layer):
 	status=Label.new()
@@ -31,7 +39,13 @@ func setup(layer):
 	line.text_submitted.connect(submit)
 
 func submit(text:String):
-	if not text.strip_edges().is_empty():
+	if text.begins_with("/mute "):
+		var id:=int(text.trim_prefix("/mute "))
+		if id>=1 and id<=100:
+			muted[id]=not muted.get(id,false)
+			message.text="#%d "%id+("silenciado" if muted[id] else "reativado")
+			until=Time.get_ticks_msec()+2500
+	elif not text.strip_edges().is_empty():
 		var data:=text.to_utf8_buffer()
 		if data.size()>160:
 			line.text=""
@@ -99,11 +113,12 @@ func _process(_dt):
 
 func receive(b:PackedByteArray):
 	var id:=int(b[5])
+	if muted.get(id,false):return
 	if b[3]==3:
 		message.text="Equipe · #%d   "%id+b.slice(6).get_string_from_utf8()
 		until=Time.get_ticks_msec()+7000
 		return
-	if b.size()!=326 or (b[4] and not nearby):return
+	if b.size()!=326 or b[4]>1 or (b[4] and not nearby):return
 	if not output.has(id):
 		var player:=AudioStreamPlayer.new()
 		var generator:=AudioStreamGenerator.new()
@@ -122,4 +137,5 @@ func receive(b:PackedByteArray):
 		var diff:Vector3=net.state[id].pos-net.pos
 		var pan:=diff.normalized().dot(get_viewport().get_camera_3d().basis.x)
 		gain=Vector2(1.0-maxf(pan,0),1.0+minf(pan,0))*clampf(1.0-diff.length()/20.0,0,1)
+	gain*=float(levels[b[4]])
 	for i in 320:stream.push_frame(gain*((int(b[i+6])-128)/128.0))

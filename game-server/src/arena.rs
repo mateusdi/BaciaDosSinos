@@ -300,7 +300,7 @@ impl Arena {
         }
         for p in &mut self.players {
             if !p.bot && now - p.seen > 6 {
-                p.input.buttons = 0;
+                p.input.buttons &= 0xc000;
                 p.input.x = 0;
                 p.input.z = 0;
             }

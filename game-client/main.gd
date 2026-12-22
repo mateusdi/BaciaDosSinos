@@ -100,6 +100,7 @@ func _input(event):
 				get_viewport().set_input_as_handled()
 				return
 			KEY_M:comms.toggle_mic()
+			KEY_F7,KEY_F8:comms.adjust(event.keycode)
 			KEY_P:comms.nearby=not comms.nearby
 			KEY_N:
 				if not ready_to_play:mode=(mode+1)%3
