@@ -7,13 +7,22 @@ const INK=Color("151626")
 const BONE=Color("f6dfad")
 const LEATHER=Color("623b32")
 static var shared_material:StandardMaterial3D
+const MODELS={
+	1:preload("res://selvagem.glb"),
+	2:preload("res://curandeira.glb"),
+	3:preload("res://atirador.glb"),
+	4:preload("res://assassino.glb"),
+	5:preload("res://mago.glb")
+}
+var rig:Skeleton3D
+var joints:Dictionary={}
+var model:Node3D
 var role:int
-var body:Node3D
 var arms:Array[Node3D]=[]
-var legs:Array[Node3D]=[]
 var disks:Array[Node3D]=[]
 var shield:Node3D
 var weapon:Node3D
+var dagger:Node3D
 var second:Node3D
 var phase:=0.0
 var run_blend:=0.0
@@ -27,103 +36,24 @@ var last_vertical:=0.0
 func build(id:int):
 	role=id
 	var cloth:=Color.hex(PALETTE[id])
-	var trim:=cloth.lightened(0.32)
-	var m=Sculpt.new()
-	# Tunic, gorget, layered sash and overlapping breastplate
-	m.band(-0.23,0.32,0.30,0.19,cloth)
-	m.band(-0.23,0.024,0.304,0.30,GOLD)
-	m.band(0,0.41,0.19,0.302,INK)
-	for i in 3:
-		m.band(0.11+i*0.091,0.112,0.224+i*0.023,0.26+i*0.023,IRON if id==1 else cloth)
-	m.band(0.38,0.11,0.304,0.17,LEATHER)
-	m.band(0.44,0.08,0.195,0.19,trim)
-	m.band(0.02,0.09,0.237,0.228,LEATHER)
-	m.band(0.05,0.02,0.24,0.24,GOLD)
-	for side in [-1,1]:
-		m.rod(Vector3(0,0.23,-0.207),Vector3(side*0.24,0.41,-0.108),0.018,0.024,GOLD,5)
-		m.rod(Vector3(side*0.19,0.43,0.15),Vector3(-side*0.17,0.09,0.17),0.032,0.03,LEATHER,5)
-	# Hood, brow, mask and cheek guards
-	m.band(0.515,0.24,0.128,0.172,INK,0.96,-0.016)
-	m.band(0.66,0.145,0.185,0.127,IRON if id==1 else cloth,1.06)
-	m.band(0.8,0.07,0.128,0.025,cloth,1.05)
-	m.band(0.65,0.029,0.187,0.19,GOLD,1.05)
-	m.band(0.485,0.098,0.133,0.159,cloth.darkened(0.25),1.09,-0.027)
-	for side in [-1,1]:
-		m.rod(Vector3(side*0.02,0.606,-0.179),Vector3(side*0.106,0.632,-0.147),0.014,0.008,Color("fff2b2"),5)
-		m.rod(Vector3(side*0.14,0.66,-0.11),Vector3(side*0.129,0.49,-0.08),0.046,0.018,GOLD,5)
-		m.rod(Vector3(side*0.025,0.65,-0.183),Vector3(side*0.13,0.68,-0.14),0.021,0.011,IRON,4)
-		if id==1:
-			var horn:=Vector3(side*0.27,0.77,0)
-			m.rod(Vector3(side*0.13,0.70,0),horn,0.06,0.044,GOLD,6)
-			m.rod(horn,Vector3(side*(0.32 if id==1 else 0.19),1.0,-0.02),0.044,0.002,BONE,6)
-		elif id==2:
-			for feather in 3:
-				var tip:=Vector3(side*(0.33-feather*0.045),0.78+feather*0.105,0.12)
-				m.rod(Vector3(side*0.14,0.65,0),tip,0.055,0.002,BONE if feather==1 else trim,5)
-		elif id==4:
-			var tail:=Vector3(side*0.42,0.1+side*0.15,0.68)
-			m.tri(Vector3(0,0.48,0.14),Vector3(side*0.17,0.44,0.11),tail,trim)
-			m.rod(Vector3(side*0.12,0.73,0.06),Vector3(side*0.22,0.8,0.31),0.051,0.002,INK,4)
-		elif id==5:
-			m.rod(Vector3(side*0.22,0.36,0),Vector3(side*0.34,0.66,0.16),0.088,0.008,GOLD,4)
-	m.rod(Vector3(0,0.68,-0.19),Vector3(0,0.567,-0.201),0.033,0.008,GOLD,4)
-	m.rod(Vector3(0,0.724,-0.158),Vector3(0,0.676,-0.202),0.014,0.033,trim,4)
-	if id==1:
-		m.band(0.504,0.071,0.143,0.173,IRON,1.16,-0.02)
-	elif id==4:
-		m.rod(Vector3(0,0.74,0.01),Vector3(0,0.927,0.238),0.159,0.003,cloth,7)
-	if id==3:
-		m.rod(Vector3(0.16,0.08,0.29),Vector3(-0.24,0.64,0.26),0.074,0.093,LEATHER,7)
-		for i in 3:
-			var arrow:=Vector3(-0.24,0.64,0.225+i*0.037)
-			m.rod(arrow,arrow+Vector3(-0.125,0.168,0),0.012,0.012,BONE,4)
-			m.rod(arrow+Vector3(-0.081,0.11,0),arrow+Vector3(-0.136,0.18,0),0.019,0.027,trim,4)
-		for i in 3:
-			m.rod(Vector3(0.12,0.72,0.06),Vector3(0.165,0.98-i*0.055,0.27+i*0.045),0.036,0.001,Color("dc7045"),5)
-	if id==5:
-		m.band(0.735,0.052,0.37,0.197,GOLD,0.91)
-		m.rod(Vector3(0,0.758,0),Vector3(0,1.122,0.126),0.214,0.075,cloth,9)
-		m.rod(Vector3(0,1.122,0.126),Vector3(0.08,1.18,0.34),0.078,0.001,trim,7)
-		m.band(-0.79,0.72,0.365,0.215,cloth,0.85)
-		m.band(-0.79,0.04,0.37,0.365,GOLD,0.85)
-	# Split mantle, woven borders and sun insignia
-	for side in [-1,1]:
-		var a:=Vector3(0,0.44,0.208)
-		var b:=Vector3(side*0.26,0.4,0.145)
-		var c:=Vector3(side*0.34,-0.49,0.41)
-		var e:=Vector3(side*0.018,-0.31,0.41)
-		m.tri(a,b,c,cloth.darkened(0.28))
-		m.tri(a,c,e,cloth.darkened(0.16))
-		m.rod(b,c,0.012,0.008,GOLD,4)
-		m.rod(c,e,0.01,0.01,GOLD,4)
-	for i in 8:
-		var t:=i*PI/4
-		m.rod(Vector3(0,0.1,0.336),Vector3(0.14*cos(t),0.1+0.16*sin(t),0.336-0.041*sin(t)),0.023,0.004,GOLD,4)
-	body=m.finish(self,Vector3.UP*0.96)
-	for side in [-1,1]:
-		var limb=Sculpt.new()
-		limb.band(-0.74,0.74,0.079,0.113,INK)
-		limb.band(-0.78,0.37,0.086,0.103,LEATHER)
-		limb.band(-0.44,0.069,0.11,0.11,GOLD)
-		limb.band(-0.83,0.14,0.106,0.091,INK,1.52,-0.05)
-		for k in 3:
-			limb.band(-0.69+k*0.075,0.056,0.091,0.095,IRON)
-		legs.append(limb.finish(self,Vector3(side*0.134,0.84,0)))
-		var arm=Sculpt.new()
-		arm.band(-0.62,0.62,0.068,0.105,LEATHER,0.98)
-		arm.band(-0.42,0.14,0.088,0.092,IRON,1.0)
-		arm.band(-0.52,0.049,0.085,0.09,GOLD,1.0)
-		arm.band(-0.685,0.141,0.06,0.08,INK,1.1)
-		# Individual plated knuckles and thumb on the grip, batched into the arm.
-		for finger in 4:
-			var z:float=-0.048+finger*0.031
-			arm.rod(Vector3(side*0.049,-0.604,z),Vector3(side*0.036,-0.679,z),0.017,0.013,IRON,5)
-			arm.rod(Vector3(side*0.036,-0.679,z),Vector3(-side*0.029,-0.671,z),0.013,0.011,LEATHER,4)
-		arm.rod(Vector3(-side*0.045,-0.574,0.014),Vector3(-side*0.054,-0.634,-0.057),0.027,0.02,GOLD,5)
-		var w:=0.207 if id==1 else 0.146
-		for k in 3:
-			arm.band(-0.17+k*0.073,0.092,w-k*0.008,w-0.044,IRON if k!=1 else GOLD,1.0)
-		arms.append(arm.finish(body,Vector3(side*0.32,0.39,0)))
+	model=MODELS[id].instantiate()
+	add_child(model)
+	model.rotation.y=PI/2
+	model.scale=Vector3.ONE*(2.0 if id==1 else 1.85)
+	rig=model.find_children("*","Skeleton3D",true,false)[0]
+	for side in ["Left","Right"]:
+		for limb in ["Arm","Hand","UpLeg","Leg"]:
+			var key:String=side+limb
+			var idx:=rig.find_bone(key)
+			var rest:=rig.get_bone_global_rest(idx)
+			var parent:=rig.get_bone_global_rest(rig.get_bone_parent(idx))
+			joints[key]=[idx,parent.basis.inverse(),rest]
+		var socket:=Node3D.new()
+		add_child(socket)
+		arms.append(socket)
+	setup_gear(id,cloth)
+
+func setup_gear(id:int,cloth:Color):
 	var plate=Sculpt.new()
 	var r:=0.49 if id==1 else 0.33
 	for j in 3:
@@ -145,11 +75,18 @@ func build(id:int):
 			disk.band(0,0.035,0.22,0.159,GOLD,1.0)
 			disk.band(0.035,0.044,0.143,0.001,Color("70efda"),1.0)
 			disks.append(disk.finish(self))
-	if id==1:body.scale.x=1.15
+	shield.position=Vector3(0,0,-0.11)
+	weapon.position=Vector3.ZERO
+	if second:second.position=Vector3.ZERO
+	if id==4:
+		dagger=make_weapon(4,true)
+		dagger.reparent(arms[0],false)
+		dagger.position=Vector3.ZERO
 
 	share_material(self)
 
 func share_material(node:Node):
+	if node==model:return
 	if node is MeshInstance3D:
 		if not shared_material:shared_material=node.material_override
 		node.material_override=shared_material
@@ -161,10 +98,12 @@ func make_weapon(id:int,alt:bool)->Node3D:
 	m.rod(-h*0.23,h*0.28,0.029,0.029,LEATHER)
 	match id:
 		1:
-			m.rod(h*0.2,h*0.84,0.034,0.042,GOLD)
+			m.rod(h*0.15,h*1.08,0.103,0.075,Color("d0e8f5"),4,0.38)
+			m.rod(h*1.08,h*1.32,0.075,0.001,BONE,4,0.38)
+			m.rod(-h*0.24,-h*0.15,0.055,0.03,GOLD)
 			for s in [-1,1]:
-				m.rod(h*0.65,h*0.65+Vector3(0,0,s*0.28),0.034,0.058,IRON,6,3.8)
-				m.rod(h*0.65+Vector3(0,0,s*0.27),h*0.65+Vector3(0,0,s*0.32),0.059,0.028,GOLD,6,4.0)
+				m.rod(h*0.16,h*0.22+Vector3(s*0.23,0,0),0.052,0.024,GOLD,6)
+				m.rod(h*0.23+Vector3(0,0,s*0.04),h*0.98+Vector3(0,0,s*0.03),0.014,0.003,GOLD,4)
 		3:
 			for s in [-1,1]:
 				var p:=Vector3.ZERO
@@ -177,7 +116,13 @@ func make_weapon(id:int,alt:bool)->Node3D:
 			m.rod(Vector3(0,0,0.36),Vector3(0,0,-0.56),0.016,0.014,BONE)
 			m.rod(Vector3(0,0,-0.56),Vector3(0,0,-0.72),0.046,0.002,IRON,4)
 		4:
-			m.rod(h*0.12,h*(0.56 if alt else 1.03),0.085,0.001,BONE,4,0.3)
+			var last:=h*0.12
+			for j in 9:
+				var t:float=(j+1)/9.0
+				var tip:=Vector3(0,0.12+t*(0.51 if alt else 0.86),0.26*t*t*t-0.11*t)
+				m.rod(last,tip,0.075,0.001 if j==8 else 0.075,Color("cce6ee"),4,0.43)
+				m.rod(last+Vector3.FORWARD*0.043,tip+Vector3.FORWARD*0.043,0.012,0.008,Color("ff854c"),4)
+				last=tip
 			m.rod(h*0.12+Vector3.LEFT*0.15,h*0.12+Vector3.RIGHT*0.15,0.021,0.021,GOLD)
 			if not alt:
 				for k in 9:
@@ -189,6 +134,40 @@ func make_weapon(id:int,alt:bool)->Node3D:
 			for s in [-1,1]:
 				m.rod(h*0.88,Vector3(s*0.19,1.31,0),0.042,0.006,GOLD)
 	return m.finish(arms[1],Vector3(0,-0.61,0))
+
+func turn(key:String,delta:Basis):
+	var joint:Array=joints[key]
+	var local:Basis=joint[1]*delta*joint[2].basis
+	rig.set_bone_pose_rotation(joint[0],local.orthonormalized().get_rotation_quaternion())
+
+func animate_rig(stride:float,swing:float,alternate:int,aim:float):
+	model.position.y=absf(stride)*0.05+sin(phase)*0.008-landing
+	model.rotation.y=PI/2+swing*0.28-stride*0.13
+	for i in 2:
+		var side:String=["Left","Right"][i]
+		var step:=stride*(1.0 if i==0 else -1.0)
+		turn(side+"UpLeg",Basis(Vector3.BACK,step+0.4*jump_blend))
+		turn(side+"Leg",Basis(Vector3.BACK,-maxf(0.0,-step)*0.85))
+		var rest:Vector3=joints[side+"Hand"][2].origin-joints[side+"Arm"][2].origin
+		var reach:=0.48+step*0.46+swing*(1.1 if i==1 else 0.48)
+		if role==3:reach=1.36+aim if i==1 else 0.81+aim
+		if i==0:reach=lerpf(reach,1.7,guard_blend)
+		var goal:=Vector3(sin(reach),-cos(reach),(-1.0 if i==0 else 1.0)*0.28)
+		turn(side+"Arm",Basis(Quaternion(rest.normalized(),goal.normalized())))
+		arms[i].position=model.transform*rig.get_bone_global_pose(joints[side+"Hand"][0]).origin
+	shield.visible=role==1 or guard_blend>0.1
+	shield.rotation.x=0
+	shield.rotation.y=0.45*(1.0-guard_blend)
+	weapon.rotation=Vector3(-0.42-1.55*swing,0,-0.36+0.7*swing)
+	if role==3:weapon.rotation=Vector3(aim-0.18*swing,0,0)
+	if dagger:
+		dagger.visible=not shield.visible
+		dagger.rotation=Vector3(-0.78-1.05*swing,0,0.52)
+
+	if second:
+		second.rotation=weapon.rotation
+		second.visible=bool(alternate)
+		weapon.visible=not second.visible
 
 func animate(dt:float,speed:float,flags:int,aim:float,vertical_velocity:=0.0):
 	var blend:=1.0-exp(-16.0*dt)
@@ -208,24 +187,7 @@ func animate(dt:float,speed:float,flags:int,aim:float,vertical_velocity:=0.0):
 	if not visible:return
 	phase+=dt*maxf(1.7,speed*2.1)
 	var stride:=sin(phase)*run_blend*0.56
-	body.position.y=0.96+abs(stride)*0.06+sin(phase)*0.008-landing
-	body.rotation.y=-stride*0.21+swing*0.23
-	body.rotation.x=-0.08*run_blend-landing-0.14*jump_blend
-	legs[0].rotation.x=lerpf(stride,0.74,jump_blend)
-	legs[1].rotation.x=lerpf(-stride,-0.53,jump_blend)
-	shield.visible=guard_blend>0.08
-	arms[0].rotation.x=lerpf(0.19-stride*0.65+0.41*jump_blend,1.05,guard_blend)
-	arms[0].rotation.y=0.52*guard_blend
-	arms[0].rotation.z=-0.28*jump_blend
-	var bow:=role==3
-	var pose:=1.54+aim if bow else 0.38+stride*0.6
-	arms[1].rotation.x=lerpf(arms[1].rotation.x,pose+swing*(0.22 if bow else 1.24),blend)
-	arms[1].rotation.z=0.19*jump_blend+0.16*swing
-	weapon.rotation.x=-arms[1].rotation.x+(aim if bow else -0.25-1.03*swing)
-	if second:
-		second.rotation.x=weapon.rotation.x
-		second.visible=flags&2!=0
-		weapon.visible=not second.visible
+	animate_rig(stride,swing,flags&2,aim)
 	for i in disks.size():
 		var angle:=Time.get_ticks_msec()*0.002+i*TAU/3
 		disks[i].position=Vector3(cos(angle)*0.83,1.23+sin(angle)*0.3,sin(angle)*0.83)
