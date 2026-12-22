@@ -370,3 +370,22 @@ Priorize provar cedo que o combate é divertido e que a câmera, o mapa e a rede
 - Chat de texto por equipe com Y. Enter envia e Esc cancela. Microfone e proximidade começam desligados. M ativa o microfone, T transmite à equipe, P permite proximidade e H transmite a até 20 metros. H tem prioridade. Estas teclas substituem a proposta da seção 8 para evitar conflito com espectador e loja.
 - Validar volume, direção, privacidade, captura e reconexão com dois computadores. Faltam controles remapeáveis e compressão de voz.
 - O launcher Windows consulta a última release no GitHub, compara SHA-256, instala o pacote completo em pasta por versão e preserva a instalação anterior em caso de falha de download. O launcher em si é atualizado manualmente.
+
+## 17. Estado do protótipo em 22/12/2026
+
+Desenvolvimento pausado para teste no Windows. A versão publicada a partir de `28eba0b` inclui cliente Godot 4.4.1, extensão C++20 de rede e previsão, servidor Rust a 30 Hz e snapshots a 15 Hz. Há cinco classes, bots, combate, loot, loja, captura, ritual, zona e vitória por equipe. O mapa de teste inclui ponte, torre sineira e aldeia.
+
+O serviço `bacia-match` escuta em localhost na porta UDP 7000. O gateway `bacia-dtls` atende em `186.202.102.242:7001` via UDP. O [site](http://186.202.102.242/) aponta para o [launcher Windows](https://github.com/mateusdi/BaciaDosSinos/releases/latest/download/BaciaLauncher.exe). O acesso de teste é livre e sem progresso persistente.
+
+### Teste no Windows
+
+1. Abrir o launcher e confirmar o download e a inicialização. Abrir novamente para verificar a reutilização da instalação.
+2. Entrar com dois computadores em redes distintas. Aguardar ambos na seleção antes de confirmar. O primeiro jogador escolhe o modo com N. Cada jogador escolhe a classe com 1–5 e confirma com Enter. L alterna para o modo local.
+3. Conferir câmera, salto, escadas, correções de posição, animações e FPS. Registrar GPU, resolução e classe. Testar chat, microfone real, direção e corte por distância. F7 e F8 ajustam os volumes. O comando `/mute 2` alterna o silêncio do jogador 2.
+4. Registrar falhas com modo, horário, passos de reprodução e resultado observado.
+
+### Evidências e pendências
+
+Os builds Windows e Linux passaram. O ZIP publicado foi conferido por SHA-256. Os testes automatizados cobriram roteamento nos três modos e reconciliação sob perda e atraso. A conexão ao IP público foi testada a partir da própria VPS. Ainda falta validar o acesso de outra rede e o desempenho gráfico no notebook.
+
+Na retomada, priorizar falhas do teste Windows. Depois implementar visitante persistente, Google, Facebook, vínculo de contas, lobby com convites, matchmaking e gravação de resultados no PostgreSQL. A capacidade de 100 jogadores reais continua sem validação.
