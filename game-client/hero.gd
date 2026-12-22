@@ -1,0 +1,158 @@
+extends Node3D
+const Sculpt=preload("res://sculpt.gd")
+const PALETTE=[0,0xa53926ff,0x258f87ff,0x397365ff,0x77344dff,0x484ba0ff]
+const GOLD=Color("e5ac58")
+const IRON=Color("495269")
+const INK=Color("151626")
+const BONE=Color("f6dfad")
+const LEATHER=Color("623b32")
+var role:int
+var body:Node3D
+var arms:Array[Node3D]=[]
+var legs:Array[Node3D]=[]
+var disks:Array[Node3D]=[]
+var shield:Node3D
+var weapon:Node3D
+var second:Node3D
+var phase:=0.0
+
+func build(id:int):
+	role=id
+	var cloth:=Color.hex(PALETTE[id])
+	var trim:=cloth.lightened(0.32)
+	var m=Sculpt.new()
+	# Tunic, gorget, layered sash and overlapping breastplate
+	m.band(-0.23,0.32,0.30,0.19,cloth)
+	m.band(-0.23,0.024,0.304,0.30,GOLD)
+	m.band(0,0.41,0.19,0.302,INK)
+	for i in 3:
+		m.band(0.11+i*0.091,0.112,0.224+i*0.023,0.26+i*0.023,IRON if id==1 else cloth)
+	m.band(0.38,0.11,0.304,0.17,LEATHER)
+	m.band(0.44,0.08,0.195,0.19,trim)
+	m.band(0.02,0.09,0.237,0.228,LEATHER)
+	m.band(0.05,0.02,0.24,0.24,GOLD)
+	for side in [-1,1]:
+		m.rod(Vector3(0,0.23,-0.207),Vector3(side*0.24,0.41,-0.108),0.018,0.024,GOLD,5)
+		m.rod(Vector3(side*0.19,0.43,0.15),Vector3(-side*0.17,0.09,0.17),0.032,0.03,LEATHER,5)
+	# Hood, brow, mask and cheek guards
+	m.band(0.515,0.24,0.128,0.172,INK,0.96,-0.016)
+	m.band(0.66,0.145,0.185,0.127,IRON if id==1 else cloth,1.06)
+	m.band(0.8,0.07,0.128,0.025,cloth,1.05)
+	m.band(0.65,0.029,0.187,0.19,GOLD,1.05)
+	m.band(0.485,0.098,0.133,0.159,cloth.darkened(0.25),1.09,-0.027)
+	for side in [-1,1]:
+		m.rod(Vector3(side*0.02,0.606,-0.179),Vector3(side*0.106,0.632,-0.147),0.014,0.008,Color("fff2b2"),5)
+		m.rod(Vector3(side*0.14,0.66,-0.11),Vector3(side*0.129,0.49,-0.08),0.046,0.018,GOLD,5)
+		if id in [1,2,5]:
+			var horn:=Vector3(side*0.27,0.77,0)
+			m.rod(Vector3(side*0.13,0.70,0),horn,0.06,0.044,GOLD,6)
+			m.rod(horn,Vector3(side*(0.32 if id==1 else 0.19),1.0,-0.02),0.044,0.002,BONE,6)
+	if id==3:
+		for i in 3:
+			m.rod(Vector3(0.12,0.72,0.06),Vector3(0.165,0.98-i*0.055,0.27+i*0.045),0.036,0.001,Color("dc7045"),5)
+	if id==5:
+		m.band(-0.79,0.72,0.365,0.215,cloth,0.85)
+		m.band(-0.79,0.04,0.37,0.365,GOLD,0.85)
+	# Split mantle, woven borders and sun insignia
+	for side in [-1,1]:
+		var a:=Vector3(0,0.44,0.208)
+		var b:=Vector3(side*0.26,0.4,0.145)
+		var c:=Vector3(side*0.34,-0.49,0.41)
+		var e:=Vector3(side*0.018,-0.31,0.41)
+		m.tri(a,b,c,cloth.darkened(0.28))
+		m.tri(a,c,e,cloth.darkened(0.16))
+		m.rod(b,c,0.012,0.008,GOLD,4)
+		m.rod(c,e,0.01,0.01,GOLD,4)
+	for i in 8:
+		var t:=i*PI/4
+		m.rod(Vector3(0,0.1,0.336),Vector3(0.14*cos(t),0.1+0.16*sin(t),0.336-0.041*sin(t)),0.023,0.004,GOLD,4)
+	body=m.finish(self,Vector3.UP*0.96)
+	for side in [-1,1]:
+		var limb=Sculpt.new()
+		limb.band(-0.74,0.74,0.079,0.113,INK)
+		limb.band(-0.78,0.37,0.086,0.103,LEATHER)
+		limb.band(-0.44,0.069,0.11,0.11,GOLD)
+		limb.band(-0.83,0.14,0.106,0.091,INK,1.52,-0.05)
+		for k in 3:
+			limb.band(-0.69+k*0.075,0.056,0.091,0.095,IRON)
+		legs.append(limb.finish(self,Vector3(side*0.134,0.84,0)))
+		var arm=Sculpt.new()
+		arm.band(-0.62,0.62,0.068,0.105,LEATHER,0.98)
+		arm.band(-0.42,0.14,0.088,0.092,IRON,1.0)
+		arm.band(-0.52,0.049,0.085,0.09,GOLD,1.0)
+		arm.band(-0.685,0.141,0.06,0.08,INK,1.1)
+		var w:=0.207 if id==1 else 0.146
+		for k in 3:
+			arm.band(-0.17+k*0.073,0.092,w-k*0.008,w-0.044,IRON if k!=1 else GOLD,1.0)
+		arms.append(arm.finish(body,Vector3(side*0.32,0.39,0)))
+	var plate=Sculpt.new()
+	var r:=0.59 if id==1 else 0.33
+	for j in 3:
+		plate.rod(Vector3(0,0,-j*0.035),Vector3(0,0,-j*0.035-0.04),r*(1-j*0.11),r*(1-j*0.11),[GOLD,cloth,IRON][j],10,1.28)
+	plate.rod(Vector3(0,0,-0.12),Vector3(0,0,-0.25),0.155,0.01,GOLD,6)
+	shield=plate.finish(arms[0],Vector3(0,-0.58,0))
+	shield.rotation.x=-PI/2
+	weapon=make_weapon(id,false)
+	second=make_weapon(id,true) if id in [3,4] else null
+	if id==2:
+		for j in 3:
+			var disk=Sculpt.new()
+			disk.band(0,0.035,0.22,0.159,GOLD,1.0)
+			disk.band(0.035,0.044,0.143,0.001,Color("70efda"),1.0)
+			disks.append(disk.finish(self))
+	if id==1:body.scale.x=1.15
+
+func make_weapon(id:int,alt:bool)->Node3D:
+	var m=Sculpt.new()
+	var h:=Vector3.UP
+	m.rod(-h*0.23,h*0.28,0.029,0.029,LEATHER)
+	match id:
+		1:
+			m.rod(h*0.2,h*0.84,0.034,0.042,GOLD)
+			for s in [-1,1]:
+				m.rod(h*0.65,h*0.65+Vector3(0,0,s*0.28),0.08,0.196,IRON,6,0.22)
+				m.rod(h*0.65+Vector3(0,0,s*0.27),h*0.65+Vector3(0,0,s*0.32),0.20,0.22,GOLD,5,0.09)
+		3:
+			for s in [-1,1]:
+				var p:=Vector3.ZERO
+				for i in range(1,9):
+					var a:=i/8.0
+					var q:=Vector3(s*a*0.51 if alt else 0.0,0 if alt else s*a*0.86,a*a*0.34)
+					m.rod(p,q,0.038-a*0.019,0.034-a*0.017,GOLD if i%3==0 else LEATHER,6)
+					p=q
+				m.rod(p,Vector3(0,0,0.38),0.004,0.004,BONE,4)
+			m.rod(Vector3(0,0,0.36),Vector3(0,0,-0.56),0.016,0.014,BONE)
+			m.rod(Vector3(0,0,-0.56),Vector3(0,0,-0.72),0.046,0.002,IRON,4)
+		4:
+			m.rod(h*0.12,h*(0.56 if alt else 1.03),0.085,0.001,BONE,4,0.3)
+			m.rod(h*0.12+Vector3.LEFT*0.15,h*0.12+Vector3.RIGHT*0.15,0.021,0.021,GOLD)
+			if not alt:
+				for k in 9:
+					m.rod(-h*(0.22+k*0.05),-h*(0.26+k*0.05),0.026,0.023,IRON,5)
+		5:
+			m.rod(-h*0.68,h,0.032,0.025,GOLD)
+			m.band(1.0,0.16,0.001,0.13,Color("92ebff"),1.0)
+			m.band(1.16,0.2,0.13,0.001,Color("cfbaff"),1.0)
+			for s in [-1,1]:
+				m.rod(h*0.88,Vector3(s*0.19,1.31,0),0.042,0.006,GOLD)
+	return m.finish(arms[1],Vector3(0,-0.61,0))
+
+func animate(dt:float,speed:float,flags:int,aim:float):
+	phase+=dt*maxf(1.7,speed*2.1)
+	var stride:=sin(phase)*minf(0.58,speed*0.103)
+	body.position.y=0.96+abs(stride)*0.06+sin(phase)*0.008
+	legs[0].rotation.x=stride
+	legs[1].rotation.x=-stride
+	var guarding:bool=flags&1!=0
+	var attacking:bool=flags&32!=0
+	shield.visible=guarding
+	arms[0].rotation.x=1.61 if guarding else 0.19-stride*0.65
+	arms[1].rotation.x=(1.54+aim if role==3 else 0.38+stride*0.6)+(0.42 if attacking else 0.0)
+	weapon.rotation.x=-arms[1].rotation.x+(aim if role==3 else -0.25)
+	if second:
+		second.rotation.x=weapon.rotation.x
+		second.visible=flags&2!=0
+		weapon.visible=not second.visible
+	for i in disks.size():
+		var angle:=Time.get_ticks_msec()*0.002+i*TAU/3
+		disks[i].position=Vector3(cos(angle)*0.83,1.23+sin(angle)*0.3,sin(angle)*0.83)
