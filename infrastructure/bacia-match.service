@@ -1,0 +1,17 @@
+[Unit]
+Description=Bacia dos Sinos Rust arena
+After=network.target
+
+[Service]
+DynamicUser=yes
+ExecStart=/opt/bacia/game-server
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+MemoryMax=72M
+
+[Install]
+WantedBy=multi-user.target

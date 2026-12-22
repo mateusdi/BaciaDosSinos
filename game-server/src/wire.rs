@@ -189,11 +189,17 @@ pub fn run() -> io::Result<()> {
     let mut samples = Vec::with_capacity(1800);
     for tick in 1..=ticks {
         let begin = Instant::now();
-        if game.end > 0 && game.tick - game.end >= HZ * 8 {
+        let abandoned = game.start > 0
+            && game
+                .players
+                .iter()
+                .filter(|p| !p.bot)
+                .all(|p| game.tick - p.seen > HZ * 6);
+        if abandoned || (game.end > 0 && game.tick - game.end >= HZ * 8) {
             println!(
                 "winner={} elapsed_ticks={}",
                 game.winner,
-                game.end - game.start
+                game.tick - game.start
             );
             game = Arena::new(size, duration, seed.wrapping_add(tick));
             peers.clear();
