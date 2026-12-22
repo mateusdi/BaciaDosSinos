@@ -6,6 +6,7 @@ const IRON=Color("495269")
 const INK=Color("151626")
 const BONE=Color("f6dfad")
 const LEATHER=Color("623b32")
+static var shared_material:StandardMaterial3D
 var role:int
 var body:Node3D
 var arms:Array[Node3D]=[]
@@ -50,14 +51,39 @@ func build(id:int):
 	for side in [-1,1]:
 		m.rod(Vector3(side*0.02,0.606,-0.179),Vector3(side*0.106,0.632,-0.147),0.014,0.008,Color("fff2b2"),5)
 		m.rod(Vector3(side*0.14,0.66,-0.11),Vector3(side*0.129,0.49,-0.08),0.046,0.018,GOLD,5)
-		if id in [1,2,5]:
+		m.rod(Vector3(side*0.025,0.65,-0.183),Vector3(side*0.13,0.68,-0.14),0.021,0.011,IRON,4)
+		if id==1:
 			var horn:=Vector3(side*0.27,0.77,0)
 			m.rod(Vector3(side*0.13,0.70,0),horn,0.06,0.044,GOLD,6)
 			m.rod(horn,Vector3(side*(0.32 if id==1 else 0.19),1.0,-0.02),0.044,0.002,BONE,6)
+		elif id==2:
+			for feather in 3:
+				var tip:=Vector3(side*(0.33-feather*0.045),0.78+feather*0.105,0.12)
+				m.rod(Vector3(side*0.14,0.65,0),tip,0.055,0.002,BONE if feather==1 else trim,5)
+		elif id==4:
+			var tail:=Vector3(side*0.42,0.1+side*0.15,0.68)
+			m.tri(Vector3(0,0.48,0.14),Vector3(side*0.17,0.44,0.11),tail,trim)
+			m.rod(Vector3(side*0.12,0.73,0.06),Vector3(side*0.22,0.8,0.31),0.051,0.002,INK,4)
+		elif id==5:
+			m.rod(Vector3(side*0.22,0.36,0),Vector3(side*0.34,0.66,0.16),0.088,0.008,GOLD,4)
+	m.rod(Vector3(0,0.68,-0.19),Vector3(0,0.567,-0.201),0.033,0.008,GOLD,4)
+	m.rod(Vector3(0,0.724,-0.158),Vector3(0,0.676,-0.202),0.014,0.033,trim,4)
+	if id==1:
+		m.band(0.504,0.071,0.143,0.173,IRON,1.16,-0.02)
+	elif id==4:
+		m.rod(Vector3(0,0.74,0.01),Vector3(0,0.927,0.238),0.159,0.003,cloth,7)
 	if id==3:
+		m.rod(Vector3(0.16,0.08,0.29),Vector3(-0.24,0.64,0.26),0.074,0.093,LEATHER,7)
+		for i in 3:
+			var arrow:=Vector3(-0.24,0.64,0.225+i*0.037)
+			m.rod(arrow,arrow+Vector3(-0.125,0.168,0),0.012,0.012,BONE,4)
+			m.rod(arrow+Vector3(-0.081,0.11,0),arrow+Vector3(-0.136,0.18,0),0.019,0.027,trim,4)
 		for i in 3:
 			m.rod(Vector3(0.12,0.72,0.06),Vector3(0.165,0.98-i*0.055,0.27+i*0.045),0.036,0.001,Color("dc7045"),5)
 	if id==5:
+		m.band(0.735,0.052,0.37,0.197,GOLD,0.91)
+		m.rod(Vector3(0,0.758,0),Vector3(0,1.122,0.126),0.214,0.075,cloth,9)
+		m.rod(Vector3(0,1.122,0.126),Vector3(0.08,1.18,0.34),0.078,0.001,trim,7)
 		m.band(-0.79,0.72,0.365,0.215,cloth,0.85)
 		m.band(-0.79,0.04,0.37,0.365,GOLD,0.85)
 	# Split mantle, woven borders and sun insignia
@@ -88,6 +114,12 @@ func build(id:int):
 		arm.band(-0.42,0.14,0.088,0.092,IRON,1.0)
 		arm.band(-0.52,0.049,0.085,0.09,GOLD,1.0)
 		arm.band(-0.685,0.141,0.06,0.08,INK,1.1)
+		# Individual plated knuckles and thumb on the grip, batched into the arm.
+		for finger in 4:
+			var z:float=-0.048+finger*0.031
+			arm.rod(Vector3(side*0.049,-0.604,z),Vector3(side*0.036,-0.679,z),0.017,0.013,IRON,5)
+			arm.rod(Vector3(side*0.036,-0.679,z),Vector3(-side*0.029,-0.671,z),0.013,0.011,LEATHER,4)
+		arm.rod(Vector3(-side*0.045,-0.574,0.014),Vector3(-side*0.054,-0.634,-0.057),0.027,0.02,GOLD,5)
 		var w:=0.207 if id==1 else 0.146
 		for k in 3:
 			arm.band(-0.17+k*0.073,0.092,w-k*0.008,w-0.044,IRON if k!=1 else GOLD,1.0)
@@ -114,6 +146,14 @@ func build(id:int):
 			disk.band(0.035,0.044,0.143,0.001,Color("70efda"),1.0)
 			disks.append(disk.finish(self))
 	if id==1:body.scale.x=1.15
+
+	share_material(self)
+
+func share_material(node:Node):
+	if node is MeshInstance3D:
+		if not shared_material:shared_material=node.material_override
+		node.material_override=shared_material
+	for child in node.get_children():share_material(child)
 
 func make_weapon(id:int,alt:bool)->Node3D:
 	var m=Sculpt.new()
@@ -165,6 +205,7 @@ func animate(dt:float,speed:float,flags:int,aim:float,vertical_velocity:=0.0):
 	jump_blend=lerpf(jump_blend,0.0 if is_zero_approx(vertical_velocity) else 1.0,blend)
 	guard_blend=lerpf(guard_blend,1.0 if guarding else 0.0,blend)
 	run_blend=lerpf(run_blend,minf(speed/6.0,1.0),blend)
+	if not visible:return
 	phase+=dt*maxf(1.7,speed*2.1)
 	var stride:=sin(phase)*run_blend*0.56
 	body.position.y=0.96+abs(stride)*0.06+sin(phase)*0.008-landing

@@ -2,18 +2,69 @@ extends Node3D
 const Sculpt=preload("res://sculpt.gd")
 var blocks:Array[AABB]=[]
 var circle:Node3D
+var stone=Sculpt.new()
 
-func box(p:Vector3,size:Vector3,col:Color)->MeshInstance3D:
-	var node:=MeshInstance3D.new()
-	var mesh:=BoxMesh.new()
-	mesh.size=size
-	var mat:=StandardMaterial3D.new()
-	mat.albedo_color=col
-	mesh.material=mat
-	node.mesh=mesh
-	add_child(node)
-	node.position=p
-	return node
+# Static masonry shares a single vertex-colored surface.
+func box(p:Vector3,size:Vector3,col:Color,rotation_basis:=Basis.IDENTITY):
+	var h:=size*0.5
+	for axis in 3:
+		var u:=rotation_basis[(axis+1)%3]*h[(axis+1)%3]
+		var v:=rotation_basis[(axis+2)%3]*h[(axis+2)%3]
+		for signum in [-1,1]:
+			var center:Vector3=p+rotation_basis[axis]*h[axis]*signum
+			var side:Vector3=u*signum
+			stone.tri(center-side-v,center-side+v,center+side+v,col)
+			stone.tri(center-side-v,center+side+v,center+side-v,col)
+
+func bell_tower():
+	var base:=Vector3(0,18,-40)
+	var copper:=Color("26716c")
+	var bronze:=Color("e79c45")
+	var stonework:=Color("76443a")
+	for corner in [Vector3(-3,0,3),Vector3(3,0,3),Vector3(-3,0,-3),Vector3(3,0,-3)]:
+		var foot:Vector3=base+corner
+		stone.rod(foot,foot+Vector3.UP*6,0.64,0.43,stonework,8)
+		for h in [0.24,5.55]:
+			box(foot+Vector3.UP*h,Vector3(1.35,0.45,1.35),bronze)
+	for i in 4:
+		var facing:=Basis(Vector3.UP,i*PI/2)
+		var origin:=base+facing.z*3
+		for j in 11:
+			var t:float=(j+0.5)*PI/11
+			var pivot:=origin+facing.x*cos(t)*2.98+Vector3.UP*(2.9+sin(t)*2.98)
+			box(pivot,Vector3(0.82,0.89,0.8),bronze if j==5 else stonework,facing*Basis(Vector3.BACK,t))
+		for j in 6:
+			var stripe:=base+facing.z*3.52-Vector3.UP*(1+j*2.8)
+			box(stripe,Vector3(7.1,0.14,0.09),stonework,facing)
+	stone.rod(base+Vector3.UP*1.55,base+Vector3.UP*5.0,1.72,0.66,bronze,12)
+	stone.rod(base+Vector3.UP*1.43,base+Vector3.UP*1.9,1.9,1.6,Color("ffcc79"),12)
+	stone.rod(base+Vector3.UP*0.89,base+Vector3.UP*5.9,0.26,0.16,stonework)
+	box(base+Vector3.UP*6.24,Vector3(8.5,0.55,8.5),stonework)
+	stone.rod(base+Vector3.UP*6.5,base+Vector3.UP*11.6,6.1,0.39,copper,8)
+	stone.rod(base+Vector3.UP*11.5,base+Vector3.UP*13.3,0.51,0.02,bronze,6)
+
+func paving(rng:RandomNumberGenerator):
+	for row in range(-34,35):
+		for column in range(-2,3):
+			var x:=column*1.08+0.21*(row%2)
+			var z:=float(row)
+			if absf(z)<15 and z < -5:continue
+			var p:=Vector3(x,0,z)
+			p.y=floor_at(p)+0.014
+			var tint:=Color("ab805c").darkened(rng.randf_range(0.02,0.24))
+			if z>=6 and z<=14:continue
+			if absf(z)>14 and rng.randf()<0.23:continue
+			box(p,Vector3(1.048,0.025,0.964),tint)
+	for signum in [-1,1]:
+		for j in 12:
+			box(Vector3(signum*2.87,1.96,j-5.5),Vector3(0.24,0.15,0.95),Color("755449"))
+		for j in 8:
+			var center:=Vector3(signum*3.012,0.99,-5.25+1.5*j)
+			box(center,Vector3(0.035,1.9,1.45),Color("704441").lightened(0.03*(j%2)))
+	for j in 24:
+		var t:=TAU*j/24
+		var radial:=Vector3(cos(t),0,sin(t))
+		box(radial*1.75+Vector3.UP*2.039,Vector3(0.12,0.012,0.43),Color("e9b367"),Basis(Vector3.UP,-t))
 
 func _ready():
 	var env:=Environment.new()
@@ -73,14 +124,14 @@ func _ready():
 				box(p+Vector3.UP*size.y*(k-0.5),Vector3(size.x+0.24,0.23,size.z+0.24),Color("54414a"))
 			if size.y>=6:
 				box(p+Vector3(0,0,size.z*0.51),Vector3(1.12,4,0.05),Color("8a2933"))
-				box(p+Vector3(0,0.6,size.z*0.52),Vector3(0.6,0.6,0.05),Color("f2b655")).rotation.z=PI/4
+				box(p+Vector3(0,0.6,size.z*0.52),Vector3(0.6,0.6,0.05),Color("f2b655"),Basis(Vector3.BACK,PI/4))
 			if size.y>10:
-				scenery.rod(Vector3(0,18,-40),Vector3(0,27,-40),5,0.1,Color("28494b"),4)
+				bell_tower()
 	box(Vector3.UP,Vector3(6,2,12),Color("916d55"))
 	for i in 16:
 		var h:float=(16-i)*0.125
 		box(Vector3(0,h/2,-6.25-i*0.5),Vector3(6,h,0.5),Color("ab896a"))
-	box(Vector3(0,0.878,10),Vector3(6,0.25,sqrt(68.0)),Color("b08b68")).rotation.x=atan(0.25)
+	box(Vector3(0,0.878,10),Vector3(6,0.25,sqrt(68.0)),Color("b08b68"),Basis(Vector3.RIGHT,atan(0.25)))
 	for s in [-1,1]:
 		var p:=Vector3(s*5,0,0)
 		var color:=Color("ffc755") if s<0 else Color("45fce2")
@@ -88,6 +139,8 @@ func _ready():
 		scenery.rod(p+Vector3.UP*0.25,p+Vector3.UP*0.3,1.11,1.11,color)
 		scenery.rod(p+Vector3.UP*0.68,p+Vector3.UP*1.13,0.01,0.31,color,5)
 		scenery.rod(p+Vector3.UP*1.13,p+Vector3.UP*1.58,0.31,0.01,color,5)
+	paving(rng)
+	stone.finish(self)
 	scenery.finish(self)
 	var ring=Sculpt.new()
 	for i in 96:
