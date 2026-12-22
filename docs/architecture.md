@@ -1,6 +1,8 @@
 # Primeira etapa
 
-A especificação exige autoridade do servidor, cliente Windows leve, squads de cinco e servidor portátil. Nesta etapa existem somente o loop local, protocolo v1, movimento e testes sintéticos. Os diagramas descrevem o destino proposto.
+A especificação exige autoridade do servidor, cliente Windows leve, squads de cinco e servidor portátil. O protótipo v2 contém cliente 3D, simulação a 30 Hz, snapshots a 15 Hz, cinco classes, bots, zona, coleta, combate, loja, captura e retorno. O cliente prevê o movimento na extensão C++20 e reconcilia os comandos no GDScript. Os demais personagens usam suavização visual.
+
+No modo online, o gateway Godot headless de infrastructure/gateway.gd recebe DTLS em UDP 7001 e encaminha cada sessão por um socket local ao Rust em UDP 7000. O cliente usa o certificado público bacia.crt. A chave privada permanece na VPS. O modo local conecta diretamente por UDP em loopback. A arena de teste ainda não integra autenticação, persistência de resultados nem grupos sociais. Os diagramas descrevem o destino proposto.
 
 ```mermaid
 flowchart LR
@@ -62,7 +64,7 @@ Gerar instâncias em memória, comparar, validar distância e capacidade, transf
 
 ## Plano de validação
 
-1. Medir processo ocioso com GAME_TICKS=1800 e repetir com bots. Registrar build, CPU, RAM, SO, semente, tráfego e tempo por tick P50/P95/P99. Meta inicial de P99 abaixo de 33,33 ms. O contador late atual mede atraso de prazo, não percentis.
+1. Medir processo ocioso com GAME_TICKS=1800 e repetir com bots. Registrar build, CPU, RAM, SO, semente, tráfego e tempo por tick P50/P95/P99. Meta inicial de P99 abaixo de 33,33 ms. Os logs incluem o contador late e P50, P95 e P99 do processamento por passo em microssegundos, sem o sono entre passos.
 2. Abrir dois clientes Windows na mesma máquina e comparar trajetórias com os vetores v1. Testar perda, jitter, desconexão, câmera sobre o ombro e correções. Exigir convergência após soltar e nenhuma aceleração por excesso de comandos. Comparar 20, 30, 60 e 64 Hz recalibrando o deslocamento por passo.
 3. Construir aldeia, bosque e ponte com torre de referência. Pedra cinza, musgo frio e âmbar nos pontos interativos, silhuetas legíveis, iluminação pré-calculada, texturas pequenas, passos por superfície e sino direcional. Comparar Ultra Low e referência no mesmo percurso com FPS médio, 1% low e VRAM.
 4. Testar Atirador e Selvagem antes de abrir outras classes. Medir latência de disparo e guarda. Carregar células vizinhas por distância com colisores simples independentes do LOD. Prototipar limites visuais de 16 magias, 8 discos e 4 correntes próximas, reutilizando buffers. Reduzir partículas distantes preservando avisos de ataque. Reavaliar após medir CPU e GPU.

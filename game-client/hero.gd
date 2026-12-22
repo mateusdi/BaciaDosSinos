@@ -15,6 +15,13 @@ var shield:Node3D
 var weapon:Node3D
 var second:Node3D
 var phase:=0.0
+var run_blend:=0.0
+var jump_blend:=0.0
+var strike_time:=1.0
+var in_recovery:=false
+var guard_blend:=0.0
+var landing:=0.0
+var last_vertical:=0.0
 
 func build(id:int):
 	role=id
@@ -86,12 +93,18 @@ func build(id:int):
 			arm.band(-0.17+k*0.073,0.092,w-k*0.008,w-0.044,IRON if k!=1 else GOLD,1.0)
 		arms.append(arm.finish(body,Vector3(side*0.32,0.39,0)))
 	var plate=Sculpt.new()
-	var r:=0.59 if id==1 else 0.33
+	var r:=0.49 if id==1 else 0.33
 	for j in 3:
 		plate.rod(Vector3(0,0,-j*0.035),Vector3(0,0,-j*0.035-0.04),r*(1-j*0.11),r*(1-j*0.11),[GOLD,cloth,IRON][j],10,1.28)
 	plate.rod(Vector3(0,0,-0.12),Vector3(0,0,-0.25),0.155,0.01,GOLD,6)
+	for i in 10:
+		var angle:=i*TAU/10
+		var point:=Vector3(cos(angle)*r*0.91,sin(angle)*r*1.16,-0.05)
+		plate.rod(point,point+Vector3.FORWARD*0.036,0.026,0.016,BONE,5)
+		if i%2==0:
+			plate.rod(Vector3(0,0,-0.13),point*0.75+Vector3.FORWARD*0.096,0.042,0.004,GOLD,4)
 	shield=plate.finish(arms[0],Vector3(0,-0.58,0))
-	shield.rotation.x=-PI/2
+	shield.rotation.x=-1.1
 	weapon=make_weapon(id,false)
 	second=make_weapon(id,true) if id in [3,4] else null
 	if id==2:
@@ -110,8 +123,8 @@ func make_weapon(id:int,alt:bool)->Node3D:
 		1:
 			m.rod(h*0.2,h*0.84,0.034,0.042,GOLD)
 			for s in [-1,1]:
-				m.rod(h*0.65,h*0.65+Vector3(0,0,s*0.28),0.08,0.196,IRON,6,0.22)
-				m.rod(h*0.65+Vector3(0,0,s*0.27),h*0.65+Vector3(0,0,s*0.32),0.20,0.22,GOLD,5,0.09)
+				m.rod(h*0.65,h*0.65+Vector3(0,0,s*0.28),0.034,0.058,IRON,6,3.8)
+				m.rod(h*0.65+Vector3(0,0,s*0.27),h*0.65+Vector3(0,0,s*0.32),0.059,0.028,GOLD,6,4.0)
 		3:
 			for s in [-1,1]:
 				var p:=Vector3.ZERO
@@ -137,18 +150,37 @@ func make_weapon(id:int,alt:bool)->Node3D:
 				m.rod(h*0.88,Vector3(s*0.19,1.31,0),0.042,0.006,GOLD)
 	return m.finish(arms[1],Vector3(0,-0.61,0))
 
-func animate(dt:float,speed:float,flags:int,aim:float):
+func animate(dt:float,speed:float,flags:int,aim:float,vertical_velocity:=0.0):
+	var blend:=1.0-exp(-16.0*dt)
+	var guarding:=bool(flags&1)
+	var recovery:=bool(flags&32)
+	if recovery and not in_recovery:strike_time=0.0
+	in_recovery=recovery
+	strike_time+=dt
+	var swing_duration:=0.21 if role==4 and flags&2 else 0.42
+	var swing:=sin(PI*minf(1.0,strike_time/swing_duration))
+	if last_vertical < -2.5 and is_zero_approx(vertical_velocity):landing=0.12
+	last_vertical=vertical_velocity
+	landing*=exp(-12.0*dt)
+	jump_blend=lerpf(jump_blend,0.0 if is_zero_approx(vertical_velocity) else 1.0,blend)
+	guard_blend=lerpf(guard_blend,1.0 if guarding else 0.0,blend)
+	run_blend=lerpf(run_blend,minf(speed/6.0,1.0),blend)
 	phase+=dt*maxf(1.7,speed*2.1)
-	var stride:=sin(phase)*minf(0.58,speed*0.103)
-	body.position.y=0.96+abs(stride)*0.06+sin(phase)*0.008
-	legs[0].rotation.x=stride
-	legs[1].rotation.x=-stride
-	var guarding:bool=flags&1!=0
-	var attacking:bool=flags&32!=0
-	shield.visible=guarding
-	arms[0].rotation.x=1.61 if guarding else 0.19-stride*0.65
-	arms[1].rotation.x=(1.54+aim if role==3 else 0.38+stride*0.6)+(0.42 if attacking else 0.0)
-	weapon.rotation.x=-arms[1].rotation.x+(aim if role==3 else -0.25)
+	var stride:=sin(phase)*run_blend*0.56
+	body.position.y=0.96+abs(stride)*0.06+sin(phase)*0.008-landing
+	body.rotation.y=-stride*0.21+swing*0.23
+	body.rotation.x=-0.08*run_blend-landing-0.14*jump_blend
+	legs[0].rotation.x=lerpf(stride,0.74,jump_blend)
+	legs[1].rotation.x=lerpf(-stride,-0.53,jump_blend)
+	shield.visible=guard_blend>0.08
+	arms[0].rotation.x=lerpf(0.19-stride*0.65+0.41*jump_blend,1.05,guard_blend)
+	arms[0].rotation.y=0.52*guard_blend
+	arms[0].rotation.z=-0.28*jump_blend
+	var bow:=role==3
+	var pose:=1.54+aim if bow else 0.38+stride*0.6
+	arms[1].rotation.x=lerpf(arms[1].rotation.x,pose+swing*(0.22 if bow else 1.24),blend)
+	arms[1].rotation.z=0.19*jump_blend+0.16*swing
+	weapon.rotation.x=-arms[1].rotation.x+(aim if bow else -0.25-1.03*swing)
 	if second:
 		second.rotation.x=weapon.rotation.x
 		second.visible=flags&2!=0
