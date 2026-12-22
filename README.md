@@ -33,3 +33,13 @@ Por padrão, o processo escuta em `127.0.0.1` na porta UDP 7000. Encerre com Ctr
 | GAME_PROTOCOL | 2 | Use 1 apenas para regressão do protótipo plano |
 
 A capacidade de 100 jogadores é experimental. Para medir apenas a simulação, rode `cargo test --release load -- --ignored --nocapture`. O teste `tools/check_server.py` usa o protocolo antigo.
+
+## Atualizações e controles do protótipo
+
+O launcher para Windows consulta a versão publicada ao abrir. Se o SHA-256 mudou, baixa o pacote completo, verifica o arquivo e extrai o jogo em uma nova pasta dentro de `%LOCALAPPDATA%\BaciaDosSinos`. O download precisa de internet na primeira execução. Em caso de falha de atualização o launcher tenta abrir a última instalação. O executável do launcher recebe atualizações manuais.
+
+- **N** alterna Squad, Solo e Duo na seleção. O primeiro jogador da sala define o modo.
+- **Y** abre o chat de equipe. Enter envia e Esc cancela.
+- **M** ativa ou desativa o microfone. Segure **T** para falar com a equipe.
+- **P** permite ouvir e transmitir por proximidade. Segure **H** para falar com jogadores a até 20 metros, inclusive adversários. O microfone e a proximidade começam desligados.
+- **F7 / F8** alternam os volumes de equipe e proximidade. Digite `/mute 2` no chat para silenciar ou reativar o jogador 2.

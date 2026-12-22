@@ -56,3 +56,9 @@ Um datagrama por mensagem. Inteiros little-endian, sem padding. Em C++20 leia ca
 **Snapshot** tem 10 + 13 × N bytes a 15 Hz. Offset 8 contém o ID local u8 e offset 9 contém N u8. Cada registro tem ID u8, última sequência aplicada u32, X i32 e Z i32 em milímetros. IDs são temporários e podem ser reutilizados. Ignore ticks antigos na mesma sessão. Remova entidades ausentes no próximo snapshot aceito. Para reconciliar, descarte comandos até o ack inclusive e reaplique os passos ainda pendentes. Converta milímetros em metros para o Godot.
 
 Os vetores binários input.bin e snapshot.bin representam sequência 1 em diagonal (+1,-1) e a resposta após dois passos com um único jogador de ID 1 em (282,-282). São consumidos pelos testes Rust. Mudanças incompatíveis exigem nova versão e vetores.
+
+### Extensão de modos e comunicação
+
+No campo de botões v2 o bit 13 habilita proximidade. Os bits 14 e 15 codificam Squad (0), Solo (1) e Duo (2). O primeiro cliente define o modo na seleção. No snapshot, o byte 15 guarda o estoque nos seis bits inferiores e o modo nos dois superiores.
+
+Mensagens adicionais têm prefixo BS, versão 2, tipo, canal e ID de origem preenchido pelo servidor. O tipo 3 carrega de 1 a 160 bytes UTF-8 no canal de equipe (0). O tipo 4 carrega 320 amostras PCM mono sem sinal de 8 bits a 8 kHz, no canal de equipe ou de proximidade (1). O raio usa posições do servidor. O gateway encaminha esses datagramas na mesma sessão DTLS, com orçamento compartilhado.

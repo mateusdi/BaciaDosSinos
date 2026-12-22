@@ -52,9 +52,11 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path release
-          & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /codepage:65001 /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /reference:System.Windows.Forms.dll /out:release/BaciaLauncher.exe launcher/BaciaLauncher.cs
+          dotnet build launcher/BaciaLauncher.csproj -c Release
+          if ($LASTEXITCODE) { throw "Launcher build failed" }
+          Copy-Item launcher/bin/Release/net48/BaciaLauncher.exe release/
           if ($LASTEXITCODE) { throw "Launcher compilation failed" }
-          Compress-Archive -Path dist/* -DestinationPath release/game.zip
+          [System.IO.Compression.ZipFile]::CreateFromDirectory("$PWD/dist", "$PWD/release/game.zip")
           (Get-FileHash release/game.zip -Algorithm SHA256).Hash | Set-Content release/game.sha256 -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
