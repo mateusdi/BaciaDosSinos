@@ -19,3 +19,4 @@ native/*.o
 native/*.obj
 game-client/bin/
 *.translation
+/dist/
