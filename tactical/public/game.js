@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 const skins=[];
 const loader=new GLTFLoader();
-for(const [i,name] of ['operadora','operador'].entries())loader.load('/'+name+'.glb',g=>{skins[i]=g.scene},undefined,()=>{});
+loader.load('/operadora.glb',g=>{skins[0]=g.scene},undefined,()=>{});
 const $=id=>document.getElementById(id);
 const ws=new WebSocket(location.origin.replace(/^http/,'ws'));
 const send=data=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data))};
@@ -43,8 +43,25 @@ function selectWeapon(next){slot=next;for(const part of gun.children)part.visibl
 const eggs=[];
 const eggGeo=new T.SphereGeometry(.08,8,6),eggMat=new T.MeshBasicMaterial({color:0xffedc9});
 const dummy=new T.Object3D(), actors=new Map();
-const bodyGeo=new T.CapsuleGeometry(.32,1,4,8);
+const bodyGeo=new T.CapsuleGeometry(.32,.65,4,8);
 const blue=new T.MeshLambertMaterial({color:0x367c9a}), red=new T.MeshLambertMaterial({color:0x995242});
+const fallbackHead=new T.SphereGeometry(.22,8,6);
+const skinTone=new T.MeshLambertMaterial({color:0xba8866});
+const mustache=new T.MeshLambertMaterial({color:0x332820});
+const hat=new T.MeshLambertMaterial({color:0xc2652d});
+function operator(team){
+  const model=new T.Group();
+  const jacket=new T.Mesh(bodyGeo,team);jacket.position.y=.73;model.add(jacket);
+  for(const side of [-1,1]){
+    box(model,0x2c3034,side*.16,.31,0,.26,.63,.27);
+    box(model,0x323741,side*.36,.91,-.1,.16,.19,.38);
+    sphere(model,mustache,side*.054,1.39,-.183,.076,.029,.044).rotation.z=side*.30;
+  }
+  const head=new T.Mesh(fallbackHead,skinTone);head.position.y=1.48;model.add(head);
+  sphere(model,hat,0,1.62,.028,.232,.135,.232);
+  box(model,0xc3a42a,.14,1.03,-.256,.08,.08,.038);
+  return model;
+}
 let walls,id,roomCode='',state=null,yaw=0,pitch=0,slot=0,fire=false,reload=false,lastEnd=0,recoil=0,audio;
 const desired=new T.Vector2();
 let pos=new T.Vector2(), live=false;
@@ -117,9 +134,10 @@ ws.onmessage=event=>{
         if(team===m.team&&micStream&&id<peer&&!voice.has(peer))offerVoice(peer).catch(()=>dropVoice(peer));
         if(!hp)continue;seen.add(peer);
         if(!actors.has(peer)){const skin=skins[parseInt(peer.slice(-1),16)%2];
-          const mesh=skin?clone(skin):new T.Mesh(bodyGeo,team===m.team?blue:red);
+          const mesh=skin?clone(skin):operator(team===m.team?blue:red);
           if(skin)mesh.scale.setScalar(1.84);
-          mesh.position.set(x,skin?0:.88,z);scene.add(mesh);actors.set(peer,{mesh})}
+          mesh.position.set(x,0,z);
+          if(team===m.team)box(mesh,0x61c8e7,0,skin?1.15:2.02,0,.15,.05,.15);scene.add(mesh);actors.set(peer,{mesh})}
         Object.assign(actors.get(peer),{x,z,angle});
       }
       for(const [peer,a] of actors)if(!seen.has(peer)){scene.remove(a.mesh);actors.delete(peer)}
