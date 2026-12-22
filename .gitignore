@@ -13,3 +13,9 @@
 __pycache__/
 .vscode/
 .idea/
+native/godot-cpp
+native/.sconsign*
+native/*.o
+native/*.obj
+game-client/bin/
+*.translation

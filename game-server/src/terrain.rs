@@ -68,7 +68,7 @@ pub struct Block {
     pub half: V,
 }
 pub fn map() -> Vec<Block> {
-    include_str!("../../game-client/map.csv")
+    include_str!("../../game-client/map.txt")
         .lines()
         .map(|row| {
             let n: Vec<f32> = row.split(',').map(|s| s.parse().unwrap()).collect();

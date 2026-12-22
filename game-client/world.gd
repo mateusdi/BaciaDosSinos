@@ -56,7 +56,7 @@ func _ready():
 		scenery.tri(p,p+Vector3.RIGHT*rng.randf_range(0.12,1.1),p+Vector3.FORWARD*rng.randf_range(0.15,1.3),color.darkened(rng.randf()*0.18))
 		if absf(p.x)>12:
 			scenery.tri(p,p+Vector3.RIGHT*0.22,p+Vector3(0.18,rng.randf_range(0.11,0.46),0),color)
-	var file:=FileAccess.open("res://map.csv",FileAccess.READ)
+	var file:=FileAccess.open("res://map.txt",FileAccess.READ)
 	while not file.eof_reached():
 		var row:=file.get_csv_line()
 		if row.size()!=6:continue
@@ -105,29 +105,6 @@ func floor_at(p:Vector3)->float:
 	if z<=6:return 2
 	if z>=14:return 0
 	return floorf((14-z)*2)/8 if p.z<0 else (14-z)/4
-
-func predict(pos:Vector3,vel:Vector3,cmd:Dictionary)->Array:
-	var grounded:=pos.y<=floor_at(pos)+0.001
-	if grounded and cmd.jump:vel.y=7
-	vel.y-=0.6
-	var origin:=pos
-	var offset:Vector3=cmd.motion/30.0
-	for part in [Vector3(offset.x,0,0),Vector3(0,0,offset.z)]:
-		var next:Vector3=(pos+part).clamp(Vector3(-48,0,-48),Vector3(48,60,48))
-		if floor_at(next)>pos.y+0.26:continue
-		var valid:=true
-		for b in blocks:
-			if b.intersects(AABB(next-Vector3(0.38,0,0.38),Vector3(0.76,1.8,0.76))):
-				valid=false
-				break
-		if valid:pos=next
-	pos.y+=vel.y/30
-	if pos.y<=floor_at(pos) or (grounded and not cmd.jump and pos.y-floor_at(pos)<0.26):
-		pos.y=floor_at(pos)
-		vel.y=0
-	vel.x=(pos.x-origin.x)*30
-	vel.z=(pos.z-origin.z)*30
-	return [pos,vel]
 
 func camera_limit(start:Vector3,end:Vector3)->Vector3:
 	var result:=end
