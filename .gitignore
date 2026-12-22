@@ -21,3 +21,6 @@ game-client/bin/
 *.translation
 /dist/
 native/*.os
+
+/launcher/bin/
+/launcher/obj/
