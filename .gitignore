@@ -1,0 +1,15 @@
+/target/
+.env
+.env.*
+!.env.example
+**/.godot/
+**/.import/
+**/export_credentials.cfg
+*.pem
+*.key
+*.p12
+*.keystore
+*.log
+__pycache__/
+.vscode/
+.idea/
