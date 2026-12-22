@@ -37,6 +37,28 @@ impl Arena {
         let origin = p.pos + UP * 1.3;
         if p.pressed(SPECIAL) {
             match p.class {
+                Class::Vanguard | Class::Assassin | Class::Archer
+                    if p.stamina >= 25 && p.edge(SPECIAL) =>
+                {
+                    let (damage, range, speed, kind) = match p.class {
+                        Class::Vanguard => (46, 3.4, 110., 1),
+                        Class::Assassin => (36, 5.5, 170., 4),
+                        _ => (42, 62., 95., 3),
+                    };
+                    p.stamina -= 25;
+                    p.cooldown = now + 39;
+                    p.charge = 0;
+                    self.shots.push(Shot {
+                        owner: i,
+                        pos: origin,
+                        dir,
+                        speed,
+                        range,
+                        damage,
+                        kind,
+                    });
+                    return;
+                }
                 Class::Mage if p.mana >= 35 => {
                     let range = clear_range(&self.blocks, origin, dir, 12.);
                     let mut pos = origin + dir * (range - 0.2).max(0.);

@@ -213,8 +213,8 @@ impl Arena {
         game.generate();
         game
     }
-    pub fn add(&mut self, class: Class, bot: bool) -> usize {
-        let i = self.players.len();
+    // Reserve one physical spawn per player. Bots fill remaining slots on launch.
+    fn spawn_at(&self, i: usize, class: Class, bot: bool) -> Fighter {
         let teams = self.size.div_ceil(self.group).max(2);
         let angle = std::f32::consts::TAU * (i % teams) as f32 / teams as f32;
         let radius = if teams > 4 { 33. } else { 19. };
@@ -229,13 +229,41 @@ impl Arena {
         }
         let mut p = Fighter::new((i % teams + 1) as u8, class, bot, pos);
         p.input.yaw = angle;
+        p
+    }
+    pub fn add(&mut self, class: Class, bot: bool) -> usize {
+        let i = self.players.len();
+        let p = self.spawn_at(i, class, bot);
         self.players.push(p);
         i
     }
+    pub fn arrange(&mut self) {
+        let teams = self.size.div_ceil(self.group).max(2);
+        let mut used = vec![false; self.size];
+        for i in 0..self.players.len() {
+            let player = &self.players[i];
+            let preference = usize::from(player.input.target);
+            let slot = (0..self.size)
+                .filter(|&j| !used[j])
+                .min_by_key(|&j| {
+                    let team = j % teams + 1;
+                    (preference != 0 && team != preference, j)
+                })
+                .expect("player must have a spawn");
+            used[slot] = true;
+            let spawn = self.spawn_at(slot, player.class, player.bot);
+            self.players[i].team = spawn.team;
+            self.players[i].pos = spawn.pos;
+        }
+    }
     pub fn launch(&mut self) {
+        let human_count = self.players.len();
         while self.players.len() < self.size {
             let role = (self.players.len() % 5) as u8 + 1;
             self.add(Class::from(role), true);
+        }
+        if human_count < self.size {
+            self.arrange();
         }
         self.start = self.tick.max(1);
     }
@@ -292,6 +320,20 @@ impl Arena {
             self.players[i].input = input;
         }
     }
+    pub fn zone_state(&self) -> (f32, u8) {
+        let elapsed = self.tick.saturating_sub(self.start);
+        if elapsed >= self.duration {
+            return (0., 0);
+        }
+        let span = self.duration / 5;
+        let phase = elapsed / span;
+        let offset = elapsed % span;
+        let pause = span / 2;
+        let progress = offset.saturating_sub(pause) as f32 / (span - pause) as f32;
+        let radius = 50. - 10. * (phase as f32 + progress);
+        let wait = pause.saturating_sub(offset).div_ceil(HZ).min(255);
+        (radius.max(0.), wait as u8)
+    }
     pub fn step(&mut self) {
         self.tick += 1;
         let now = self.tick;
@@ -308,16 +350,33 @@ impl Arena {
         if self.start == 0 {
             for p in &mut self.players {
                 p.class = Class::from(p.input.class);
-                if p.pressed(READY) {
-                    p.ready = true;
-                }
+                p.ready = p.pressed(READY);
             }
             if self.players.is_empty() || !self.players.iter().all(|p| p.ready) {
                 return;
             }
             self.launch();
         }
-        self.zone = (50. * (1. - (now - self.start) as f32 / self.duration as f32)).max(0.);
+        self.zone = self.zone_state().0;
+        // Only uncontested control of the bridge earns the bell pulse.
+        if now > self.start && (now - self.start).is_multiple_of(45 * HZ) {
+            let mut team = None;
+            for p in &self.players {
+                if p.alive() && p.pos.flat().len() <= 3. {
+                    if team.is_some_and(|t| t != p.team) {
+                        team = None;
+                        break;
+                    }
+                    team = Some(p.team);
+                }
+            }
+            for p in &mut self.players {
+                if p.alive() && Some(p.team) == team {
+                    p.money = p.money.saturating_add(10);
+                    p.hp = (p.hp + 15).min(100);
+                }
+            }
+        }
         self.bots();
         for i in 0..self.players.len() {
             if let Life::Captured { by, until } = self.players[i].life {

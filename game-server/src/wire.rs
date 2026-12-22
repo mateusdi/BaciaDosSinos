@@ -133,6 +133,12 @@ fn snapshot(g: &Arena, id: usize, out: &mut Vec<u8>) {
             | u8::from(p.cooldown > now) << 5;
         out.extend([p.hp as u8, p.stamina as u8, p.mana as u8, flags]);
     }
+    if g.start == 0 {
+        out[26] = g.size.div_ceil(g.group).max(2) as u8;
+    } else if me.alive() {
+        out[29] = g.zone_state().1;
+        out[28] = (45 - ((now - g.start) / HZ) % 45) as u8;
+    }
     if captive {
         return;
     }
@@ -192,6 +198,7 @@ pub fn run() -> io::Result<()> {
     let period = Duration::from_secs(1) / HZ;
     let mut late = 0;
     let mut chat_at = [0u32; 100];
+    let mut countdown = None;
     let mut samples = Vec::with_capacity(1800);
     for tick in 1..=ticks {
         let begin = Instant::now();
@@ -209,6 +216,7 @@ pub fn run() -> io::Result<()> {
             );
             game = Arena::new(size, duration, seed.wrapping_add(tick));
             peers.clear();
+            countdown = None;
         }
         let mut counts = [0u8; 100];
         for _ in 0..256 {
@@ -273,22 +281,52 @@ pub fn run() -> io::Result<()> {
                 }
             }
         }
+        // A new online client opts into a short matchmaking window.
+        if game.start == 0 {
+            if game
+                .players
+                .iter()
+                .any(|p| p.pressed(READY) && p.input.item == u32::MAX)
+            {
+                countdown.get_or_insert(tick + HZ * 8);
+            } else {
+                countdown = None;
+            }
+            if countdown.is_some_and(|end| tick >= end) {
+                for i in (0..peers.len()).rev() {
+                    if !game.players[i].pressed(READY) {
+                        peers.remove(i);
+                        game.players.remove(i);
+                        chat_at[i] = 0;
+                    }
+                }
+                countdown = None;
+            }
+        }
         if game.start == 0 && !peers.is_empty() {
             let group = match game.players[0].input.buttons >> 14 {
                 1 => 1,
                 2 => 2,
                 _ => 5,
             };
-            let teams = size.div_ceil(group).max(2);
             game.group = group;
-            for (i, p) in game.players.iter_mut().enumerate() {
-                p.team = (i % teams + 1) as u8;
-            }
+            game.arrange();
         }
-        game.step();
+        if countdown.is_some() {
+            game.tick += 1;
+            for player in &mut game.players {
+                player.ready = player.pressed(READY);
+                player.class = Class::from(player.input.class);
+            }
+        } else {
+            game.step();
+        }
         if game.tick.is_multiple_of(2) {
             for (i, addr) in peers.iter().enumerate() {
                 snapshot(&game, i, &mut out);
+                if let Some(end) = countdown {
+                    out[27] = (end - tick).div_ceil(HZ) as u8;
+                }
                 if let Err(e) = socket.send_to(&out, addr) {
                     if !matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::ConnectionReset) {
                         return Err(e);

@@ -205,3 +205,67 @@ fn group_limits() {
         }
     }
 }
+
+#[test]
+fn lobby_reserves_duo_and_fills_remaining_spawns() {
+    let mut game = Arena::new(6, 900 * HZ, 42);
+    game.group = 2;
+    for _ in 0..3 {
+        let i = game.add(Class::Archer, false);
+        game.players[i].input.target = 2;
+    }
+    game.arrange();
+    game.launch();
+    assert_eq!(game.players[0].team, 2);
+    assert_eq!(game.players[1].team, 2);
+    assert_ne!(game.players[2].team, 2);
+    for team in 1..=3 {
+        let count = game.players.iter().filter(|p| p.team == team).count();
+        assert_eq!(count, 2);
+    }
+}
+
+#[test]
+fn heavy_strike_spends_stamina_once() {
+    let mut game = setup();
+    game.players[0].class = Class::Vanguard;
+    game.players[0].input.buttons = SPECIAL;
+    let stamina = game.players[0].stamina;
+    game.combat();
+    game.combat();
+    assert_eq!(game.players[0].stamina, stamina - 25);
+}
+
+#[test]
+fn bell_rewards_only_uncontested_control() {
+    let mut g = setup();
+    g.players[0].pos = V(0., 2., 0.);
+    let coins = g.players[0].money;
+    g.tick = g.start + 45 * HZ - 1;
+    for p in &mut g.players {
+        p.seen = g.tick;
+    }
+    g.step();
+    assert_eq!(g.players[0].money, coins + 10);
+    g.players[1].pos = V(1., 2., 0.);
+    g.tick = g.start + 90 * HZ - 1;
+    for p in &mut g.players {
+        p.seen = g.tick;
+    }
+    g.step();
+    assert_eq!(g.players[0].money, coins + 10);
+}
+
+#[test]
+fn zone_has_loot_and_shrink_phases() {
+    let mut g = setup();
+    let span = g.duration / 5;
+    g.tick = g.start + span / 3;
+    assert_eq!(g.zone_state().0, 50.);
+    g.tick = g.start + 3 * span / 4;
+    assert_eq!(g.zone_state().0, 45.);
+    g.tick = g.start + span;
+    assert_eq!(g.zone_state().0, 40.);
+    g.tick = g.start + g.duration;
+    assert_eq!(g.zone_state().0, 0.);
+}

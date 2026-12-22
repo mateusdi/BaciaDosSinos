@@ -389,3 +389,40 @@ O serviço `bacia-match` escuta em localhost na porta UDP 7000. O gateway `bacia
 Os builds Windows e Linux passaram. O ZIP publicado foi conferido por SHA-256. Os testes automatizados cobriram roteamento nos três modos e reconciliação sob perda e atraso. A conexão ao IP público foi testada a partir da própria VPS. Ainda falta validar o acesso de outra rede e o desempenho gráfico no notebook.
 
 Na retomada, priorizar falhas do teste Windows. Depois implementar visitante persistente, Google, Facebook, vínculo de contas, lobby com convites, matchmaking e gravação de resultados no PostgreSQL. A capacidade de 100 jogadores reais continua sem validação.
+
+## 18. Revisão local de cliente e arena — implantação pendente
+
+### Agente Linux — atualizar junto com o cliente Windows
+
+- Usar a mesma revisão nos dois lados. A arena incorpora game-client/map.txt na compilação. Há 44 árvores novas com colisão. Misturar builds causa correções de movimento e divergência de tiros.
+- O protocolo 2 mantém os tamanhos. Somente na seleção, o byte 17 de entrada indica a equipe desejada (0 automático) e o byte 26 do snapshot informa a quantidade de equipes. Durante a partida retomam as funções de alvo e abates. A primeira conexão escolhe o modo. As vagas são atribuídas por ordem de entrada, com realocação se a equipe lotar. Bots completam os espaços. O cliente online envia u32::MAX no campo item enquanto busca. O servidor abre uma janela de 8 segundos (byte 27), aceita cancelamento com Esc e remove quem não confirmou no fechamento. O modo segue a primeira conexão restante. Local e clientes antigos mantêm confirmação imediata.
+- Q agora permite golpe pesado do Selvagem, corte do Assassino e disparo rápido do Atirador, com custo de 25 de resistência. Cura e gelo continuam usando mana.
+- Na raiz da revisão recebida, executar os comandos abaixo em sequência, interrompendo em caso de falha. Aguardar o fim da partida antes da troca. Confirmar ExecStart com systemctl cat bacia-match. O caminho abaixo segue infrastructure/bacia-match.service.
+
+```sh
+set -e
+cargo test --locked --workspace
+cargo build --locked --release -p game-server
+sudo cp -p /opt/bacia/game-server /opt/bacia/game-server.previous
+sudo install -m 755 target/release/game-server /opt/bacia/game-server.next
+sudo mv /opt/bacia/game-server.next /opt/bacia/game-server
+sudo systemctl restart bacia-match
+sudo systemctl is-active bacia-match
+sudo journalctl -u bacia-match -n 25 --no-pager
+sudo ss -lunp | grep -E ':(7000|7001) '
+```
+
+- Gateway bacia-dtls inalterado. Conferir dois clientes no mesmo Duo, terceiro realocado, Solo separado, movimento e flechas nas árvores. Em falha restaurar game-server.previous em /opt/bacia/game-server, reiniciar bacia-match e reverter os clientes em conjunto.
+- Windows usa tools/windows.ps1 e a publicação existente. O launcher WinForms verifica o ZIP e arquivos essenciais, evita duas atualizações simultâneas e oferece a versão instalada após erro. Distribuir o launcher novo separadamente. Assinatura Authenticode, diagnóstico do alerta e publicação permanecem pendentes.
+
+### Mudanças de partida para validar na VPS
+
+O raio da zona cai de 50 m a zero em cinco etapas, cada uma com metade do tempo livre e metade encolhendo. A cada 45 s o controle exclusivo dos 3 m centrais da ponte dá 15 de vida e 10 moedas aos sobreviventes da equipe. Para jogadores vivos, bytes 28 e 29 informam segundos até o sino e até fechar a zona. Capturados continuam usando o mesmo espaço para o tempo de captura. Validar com dois clientes, incluindo cancelamento e disputa do sino. Atualizar o binário da arena é obrigatório. Não houve deploy ou restart nesta sessão.
+
+### Cliente
+
+A tecla F6 alterna resolução 3D de 65%, 80% (inicial) e 100%. A pontuação local começa em 1000 e grava até 50 resultados no perfil da máquina. Não usar como ranking competitivo. Cenário com pagodes, guardiões, folhagem e altares. Modelos gerados no Tripo e adaptados para Godot.
+
+Lobby clicável, visitante local sem autenticação, minimapa, barra de ações (Esc libera o ponteiro), espada e escudo do Selvagem, duas lâminas do Assassino, zoom do arco e interpolação visual de disparos por proximidade. Projéteis simultâneos do mesmo tipo podem trocar de rastro. Limite de 60 FPS, 15 sem foco, sombras dinâmicas e MSAA desligados, reutilização de atores, redução de animações distantes e corte de vegetação. Godot renderiza, C++ mantém transporte e previsão. Medir CPU, GPU e FPS em hardware real.
+
+Pendências incluem identidade persistente no backend, Google, Facebook, amigos, convites, filas independentes, validação online e arte final. O visitante local salva somente o apelido. O servidor ainda hospeda uma partida por vez. Clientes que aguardam outra rodada recebem snapshots quando ela acaba.
