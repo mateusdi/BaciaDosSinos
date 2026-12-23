@@ -1,6 +1,0 @@
-[workspace]
-members = ["game-server"]
-resolver = "2"
-
-[profile.dev]
-debug = 0

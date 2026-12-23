@@ -1,8 +1,0 @@
-import os
-env = SConscript("godot-cpp/SConstruct")
-for key in ["LIBRARY_PATH", "CPLUS_INCLUDE_PATH", "LD_LIBRARY_PATH"]:
-    if key in os.environ:
-        env["ENV"][key] = os.environ[key]
-env.Append(CXXFLAGS=["/std:c++20" if env.get("is_msvc", False) else "-std=c++20"])
-lib = env.SharedLibrary("../game-client/bin/bacia", source=["client.cpp"])
-Default(lib)

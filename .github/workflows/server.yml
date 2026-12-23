@@ -1,84 +1,17 @@
-name: Dedicated server
-'on':
-  push:
-    branches: [master, main]
-  pull_request:
-  workflow_dispatch:
+﻿name: Bacia Tática
+on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  build:
-    strategy:
-      matrix:
-        os: [ubuntu-24.04, windows-2022]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+  multiplayer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tactical
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          persist-credentials: false
-      - run: cargo fmt --all --check
-      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
-      - run: cargo test --locked --workspace
-      - run: cargo build --locked --release -p game-server
-      - if: runner.os == 'Linux'
-        run: |
-          python3 tools/check_server.py target/release/game-server
-          tar -C target/release -czf game-server-linux-x86_64.tar.gz game-server
-      - if: runner.os == 'Windows'
-        run: python tools/check_server.py target/release/game-server.exe
-      - uses: actions/upload-artifact@v4
-        with:
-          name: game-server-${{ runner.os }}
-          path: |
-            game-server-linux-x86_64.tar.gz
-            target/release/game-server.exe
-          if-no-files-found: error
-  windows-game:
-    runs-on: windows-2022
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: python -m pip install scons==4.8.1
-      - run: ./tools/windows.ps1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: BaciaDosSinos-Windows-x64
-          path: dist/
-          if-no-files-found: error
-      - name: Package launcher and client
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Path release
-          dotnet build launcher/BaciaLauncher.csproj -c Release
-          if ($LASTEXITCODE) { throw "Launcher build failed" }
-          Copy-Item launcher/bin/Release/net48/BaciaLauncher.exe release/
-          if ($LASTEXITCODE) { throw "Launcher compilation failed" }
-          [System.IO.Compression.ZipFile]::CreateFromDirectory("$PWD/dist", "$PWD/release/game.zip")
-          (Get-FileHash release/game.zip -Algorithm SHA256).Hash | Set-Content release/game.sha256 -Encoding ascii
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-release
-          path: release/
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: [build, windows-game]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-release
-          path: release
-      - name: Publish tested Windows package
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)
-          if [ "$head" = "$GITHUB_SHA" ]; then
-            gh release create "preview-$GITHUB_RUN_NUMBER" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Bacia dos Sinos • Teste $GITHUB_RUN_NUMBER" --notes "Windows x64. Execute BaciaLauncher.exe para instalar ou atualizar o jogo." --latest
-          fi
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm test

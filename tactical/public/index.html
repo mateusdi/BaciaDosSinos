@@ -1,12 +1,227 @@
-﻿<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Bacia Tática</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101419;color:#eaf1f7;font:16px system-ui}canvas{display:block}h1{letter-spacing:.06em;margin:0 0 20px}section{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(460px,94vw);padding:24px;background:#1b222beF;border:1px solid #516579;border-radius:12px;z-index:4}input,select,button{font:inherit;background:#283642;color:white;border:1px solid #64788b;border-radius:6px;padding:9px;margin:4px}button{cursor:pointer}button:hover{background:#3a566a}#hud{position:absolute;inset:0;pointer-events:none}#aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:26px}#info{position:absolute;bottom:20px;left:22px;background:#182333;padding:12px}#gear{position:absolute;right:12px;top:12px;pointer-events:auto}#notice{position:absolute;left:50%;top:14%;transform:translateX(-50%)}[hidden]{display:none !important}label{display:block}
-</style>
-<section id="lobby"><h1>Bacia Tática</h1><input id="nick" maxlength="24" placeholder="Seu apelido"><br>
-<select id="mode"><option value="1">Solo</option><option value="2">Duo</option><option value="5">Squad</option></select><button id="create">Criar sala</button><br>
-<input id="code" maxlength="8" placeholder="Código do amigo"><button id="join">Entrar</button>
-<div id="room" hidden><p id="roster"></p><button id="copy">Copiar convite</button><button id="start">Iniciar partida</button><button id="leave">Sair</button></div><p id="message" aria-live="polite"></p></section>
-<div id="hud" hidden><div id="aim">+</div><div id="info"></div><div id="notice"></div><button id="mic" style="position:absolute;right:150px;top:12px;pointer-events:auto" aria-label="Microfone">🎙 Desligado</button><button id="gear">Configurações</button></div>
-<section id="settings" hidden><h2>Configurações</h2><label>Sensibilidade <input id="sensitivity" type="range" min="0.5" max="4" value="1.5" step=".1"></label><label>Resolução 3D <select id="quality"><option value=".62">Baixa</option><option value=".85" selected>Média</option><option value="1">Alta</option></select></label><label>Volume <input id="volume" type="range" min="0" max="1" value=".22" step=".01"></label><button id="resume">Voltar à partida</button><button id="leaveGame">Sair da partida</button></section>
-<script type="importmap">{"imports":{"three":"/three.js","three/addons/":"/addons/"}}</script>
-<script type="module" src="/game.js"></script></html>
+﻿<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bacia Tática</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="importmap">
+      { "imports": { "three": "/three.js", "three/addons/": "/addons/" } }
+    </script>
+  </head>
+  <body>
+    <main id="lobby">
+      <header>
+        <svg
+          viewBox="0 0 60 50"
+          width="52"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 1h24l6 11 6-11h24L30 49zM15 9l15 25L45 9h-5L30 25 20 9z"
+            fill-rule="evenodd"
+          />
+        </svg>
+        <h1>Bacia Tática</h1>
+        <span id="connection">Conectando…</span>
+        <strong id="adminBadge" hidden>ADM</strong>
+        <button id="account">Entrar ou cadastrar</button>
+      </header>
+      <div class="layout">
+        <div>
+          <div class="flex">
+            <h2>Salas</h2>
+            <button id="refresh">↻ Atualizar</button>
+          </div>
+          <form id="invite" class="flex">
+            <input
+              id="code"
+              maxlength="8"
+              placeholder="Código do convite"
+              aria-label="Código do convite"
+              required
+            /><button id="join">Entrar</button>
+          </form>
+
+          <section id="room" hidden>
+            <h3>Sua sala</h3>
+            <p id="roster"></p>
+            <div class="actions">
+              <button id="copy">Copiar convite</button
+              ><button id="leave">Sair</button
+              ><button id="start" class="primary">Iniciar partida</button>
+            </div>
+          </section>
+          <p id="message" role="status"></p>
+          <div id="rooms" aria-live="polite"></div>
+        </div>
+        <aside>
+          <form id="newRoom">
+            <h2>Nova partida</h2>
+            <label
+              >Seu apelido<input
+                id="nick"
+                maxlength="24"
+                placeholder="Visitante"
+            /></label>
+            <label
+              >Nome da sala<input
+                id="title"
+                maxlength="36"
+                placeholder="Sala do grupo" /></label
+            ><label
+              >Modo<select id="mode">
+                <option value="1">Solo · Todos contra todos</option>
+                <option value="2">Duo</option>
+                <option value="5">Squad</option>
+                <option value="0">Demolição · CT × T</option>
+              </select></label
+            >
+            <label
+              ><input id="private" style="width: auto" type="checkbox" /> Só por
+              convite</label
+            ><button class="primary" id="create">Criar sala</button>
+          </form>
+          <section>
+            <h3>Mais abates</h3>
+            <ol id="ranking"></ol>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <dialog id="login">
+      <div class="flex">
+        <h2 id="authTitle">Entrar</h2>
+        <button id="closeLogin" aria-label="Fechar">×</button>
+      </div>
+      <form id="credentials">
+        <label
+          >Usuário<input
+            id="email"
+            type="text"
+            autocomplete="username"
+            placeholder="De 3 a 24 caracteres"
+            required
+            minlength="3"
+            maxlength="24"
+        /></label>
+        <label
+          >Senha<input
+            id="password"
+            type="password"
+            placeholder="Pelo menos 8 caracteres"
+            required
+            autocomplete="current-password"
+            minlength="8"
+            maxlength="128"
+        /></label>
+        <button class="primary" id="authSubmit">Entrar</button>
+      </form>
+      <button id="switchAuth">Criar conta</button>
+      <button id="guest">Jogar como visitante</button>
+      <div id="google"></div>
+      <p id="authMessage" role="status"></p>
+    </dialog>
+    <div id="hud" hidden>
+      <div id="aim">+</div>
+      <div id="info"></div>
+      <div id="notice"></div>
+      <div id="tools">
+        <button id="mic" aria-label="Microfone">🎙 Desligado</button
+        ><button id="chatButton">Chat</button
+        ><button id="gear" aria-label="Configurações">
+          <span>Configurações</span>
+        </button>
+      </div>
+      <button id="buy"><span>B · </span>Loja</button>
+    </div>
+    <div id="chat" hidden>
+      <div id="log" role="log"></div>
+      <div id="adminHelp" hidden>
+        <b>ADM</b> /players · /kick N · /mute N · /unmute N · /end <br />N é a
+        posição na sala, a partir de 1. Consulte /players.
+      </div>
+      <form id="say" hidden>
+        <select id="channel" aria-label="Canal">
+          <option value="all">Geral</option>
+          <option value="team">Equipe</option></select
+        ><input
+          id="text"
+          enterkeyhint="send"
+          aria-label="Mensagem"
+          maxlength="140"
+          placeholder="Enter envia · Esc fecha"
+        />
+        <button id="sendChat">Enviar</button>
+        <button id="closeChat" type="button" aria-label="Fechar chat">×</button>
+      </form>
+    </div>
+    <section id="shop" class="panel" hidden>
+      <div class="flex">
+        <h2>Loja</h2>
+        <b id="cash"></b><button id="closeShop">Voltar</button>
+      </div>
+      <div id="items"></div>
+      <p id="shopMessage" role="status"></p>
+    </section>
+    <section id="settings" class="panel" hidden>
+      <h2>Configurações</h2>
+      <label
+        >Velocidade do mouse<input
+          id="sensitivity"
+          type="range"
+          min="0.5"
+          max="4"
+          value="1.5"
+          step=".1"
+      /></label>
+      <label
+        >Sensibilidade horizontal<input
+          id="sensitivityX"
+          type="range"
+          min=".25"
+          max="3"
+          value="1"
+          step=".05" /></label
+      ><label
+        >Sensibilidade vertical<input
+          id="sensitivityY"
+          type="range"
+          min=".25"
+          max="3"
+          value="1"
+          step=".05" /></label
+      ><label
+        >Resolução 3D<select id="quality">
+          <option value=".62">Baixa</option>
+          <option value=".85" selected>Média</option>
+          <option value="1">Alta</option>
+        </select></label
+      >
+      <label
+        >Volume<input
+          id="volume"
+          type="range"
+          min="0"
+          max="1"
+          value=".22"
+          step=".01"
+      /></label>
+      <p id="keys">
+        WASD mover · 1–6 armas · R recarregar · B loja · E plantar ou desarmar ·
+        G explosiva · F flash · H fumaça · Y chat geral · U equipe · M microfone
+        · V falar
+      </p>
+      <p id="touchHelp">
+        Mova pelo lado esquerdo e arraste à direita para mirar.
+      </p>
+      <div class="actions">
+        <button id="resume" class="primary">Voltar à partida</button
+        ><button id="openShop">Loja</button
+        ><button id="leaveGame">Sair da partida</button>
+      </div>
+    </section>
+    <script type="module" src="/game.js"></script>
+  </body>
+</html>

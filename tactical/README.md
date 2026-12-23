@@ -1,15 +1,11 @@
 ﻿# Bacia Tática
 
-FPS original para navegador com renderização WebGL, servidor Node.js e partidas privadas por código.
+Use Node 22 e execute npm ci, npm test e npm start nesta pasta. Abra http://127.0.0.1:8080 em duas abas. Para publicar consulte ../PROJECT.md.
 
-## Executar
+Crie uma sala pública ou privada. Compartilhe o convite ou escolha a sala na lista. O anfitrião inicia com pelo menos dois jogadores. Solo é livre para todos. Duo e Squad distribuem os participantes por ordem de entrada, com até dois e cinco integrantes por equipe.
 
-Na pasta tactical, execute npm ci e npm start. Abra http://127.0.0.1:8080 no navegador. Para testar numa segunda aba, copie o código da sala, entre com outro apelido e inicie a rodada pela primeira aba. Solo, Duo e Squad agrupam até um, dois e cinco jogadores por equipe. A partida exige pelo menos dois jogadores.
+Em Bomba, T leva a carga a A ou B e segura E parado durante 3 s. CT desarma em 6 s ou 3 s com kit. A detonação ocorre em 40 s. Cada partida dura uma rodada. A loja abre com B nos primeiros 30 s. Armas de 1 a 6, R recarrega, G lança explosiva, F flash e H fumaça. Use WASD, Shift, botão direito para mirar e Esc para configurações. No celular use o joystick e arraste a câmera à direita.
 
-WASD move, Shift anda devagar, R recarrega e 1, 2 e 3 selecionam as armas. Clique na cena para capturar o cursor. Esc libera o mouse e abre as configurações. O ícone de microfone ativa voz entre aliados quando o navegador dá acesso ao dispositivo. O áudio usa WebRTC. Algumas redes exigem um relay TURN, que ainda não está configurado.
+Y abre chat geral e U chat da equipe. M habilita o microfone e V transmite. Administradores usam /players para consultar posições, /kick N, /mute N, /unmute N e /end na sala atual. O silenciamento bloqueia chat e sinalização de voz. Voz já conectada é ponto a ponto.
 
-## VPS
-
-Este servidor é um serviço separado. Mantenha o processo antigo e o launcher atual enquanto o FPS estiver em validação. Instale Node.js 20 ou mais recente e rode npm ci --omit=dev na pasta tactical da revisão. Inicie node server.mjs com HOST=127.0.0.1 e PORT=8080 em um serviço dedicado. Exponha por HTTPS em um host de teste dedicado, com proxy HTTP e suporte ao upgrade WebSocket. Confirme entrada de dois clientes em redes distintas, encerramento de rodada e microfone. Não aponte o launcher atual para o FPS.
-
-As salas são efêmeras e os convites são por código ou link. Login Google, amigos persistentes, convites por conta e matchmaking público ainda precisam de backend e configuração.
+As salas e inventários duram pela sessão. Os abates das contas são registrados no PostgreSQL. O cadastro local aceita apelido de 3 a 24 caracteres e senha de 8 a 128 caracteres.

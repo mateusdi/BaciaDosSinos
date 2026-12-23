@@ -1,0 +1,629 @@
+﻿* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --lime: #c8ff59;
+  --border: #354251;
+  --ink: #0c141c;
+  --muted: #a9bdc7;
+}
+body {
+  margin: 0;
+  background: #10171e;
+  color: #f1f4f3;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+  accent-color: var(--lime);
+}
+canvas {
+  display: block;
+}
+[hidden] {
+  display: none !important;
+}
+#lobby {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: linear-gradient(112deg, #101820 45%, #1b2b36 85%, #213846);
+  padding: 0 max(4vw, calc((100vw - 1140px) / 2)) 40px;
+}
+header,
+.flex,
+.actions,
+#tools,
+#say,
+.row,
+#ranking li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 24px 0;
+  flex-wrap: wrap;
+}
+header svg,
+#cash,
+#ranking b,
+.price {
+  color: var(--lime);
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: Impact, "Arial Black", system-ui;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+h1 {
+  font-size: clamp(20px, 3vw, 34px);
+  letter-spacing: -0.045em;
+  margin-right: auto;
+  font-style: italic;
+}
+h2 {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+h3 {
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(275px, 1fr);
+  gap: 32px;
+  padding-top: 32px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--border);
+  padding: 10px 13px;
+  border-radius: 5px;
+  background: var(--ink);
+  min-width: 0;
+}
+input,
+select {
+  width: 100%;
+}
+button {
+  cursor: pointer;
+  background: #263541;
+  font-weight: 650;
+  white-space: nowrap;
+}
+button:hover {
+  background: #364c5c;
+  border-color: #7391a8;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--lime);
+}
+.primary {
+  background: var(--lime);
+  color: #14200e;
+  border-color: transparent;
+}
+.primary:hover {
+  background: #deff92;
+}
+label,
+#connection,
+small,
+#keys {
+  color: var(--muted);
+}
+label {
+  display: block;
+  margin: 13px 0;
+  font-size: 14px;
+}
+label > * {
+  margin-top: 5px;
+  color: white;
+}
+aside section,
+aside form,
+#room,
+.panel,
+dialog {
+  background: #17222c;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px;
+}
+aside form,
+aside section {
+  margin-bottom: 18px;
+}
+#newRoom {
+  border-top: 3px solid var(--lime);
+}
+#create,
+#authSubmit {
+  width: 100%;
+  margin: 8px 0;
+}
+#invite,
+#roster,
+#keys,
+#items {
+  margin: 18px 0;
+}
+#rooms {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.row {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #1c2b37;
+  padding: 14px;
+}
+.row div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.row small {
+  display: block;
+}
+.row span {
+  font-variant-numeric: tabular-nums;
+}
+#message,
+#authMessage,
+#shopMessage {
+  color: #ffd29e;
+  margin-top: 15px;
+}
+#ranking {
+  padding: 0;
+  margin: 14px 0 0;
+}
+#ranking li {
+  border-top: 1px solid var(--border);
+  padding: 10px 0;
+}
+#ranking span,
+#roster,
+#account {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+dialog,
+.panel {
+  color: white;
+  width: min(94vw, 465px);
+  max-height: 92vh;
+  overflow: auto;
+  box-shadow: 0 20px 100px #0009;
+}
+dialog::backdrop {
+  background: #070b11cf;
+}
+#google {
+  margin-top: 12px;
+}
+#guest,
+#switchAuth {
+  width: 100%;
+  margin-top: 6px;
+}
+.panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+}
+.actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 4px #000;
+}
+#aim {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 25px;
+  font-weight: 500;
+}
+#info,
+#notice,
+#log div {
+  background: #0b131dd9;
+  padding: 9px 14px;
+  border-radius: 4px;
+}
+#info {
+  position: absolute;
+  bottom: 17px;
+  left: 18px;
+  border-left: 4px solid var(--lime);
+  max-width: 85vw;
+}
+#tools,
+#buy {
+  position: absolute;
+  right: 14px;
+  pointer-events: auto;
+}
+#tools {
+  top: 12px;
+}
+#buy {
+  bottom: 17px;
+}
+#notice {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  transform: translateX(-50%);
+}
+#notice:empty {
+  display: none;
+}
+#shop {
+  width: min(94vw, 655px);
+}
+#items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 8px;
+}
+#items button {
+  display: grid;
+  text-align: left;
+  gap: 8px;
+  white-space: normal;
+}
+#adminBadge,
+#adminHelp b {
+  color: var(--lime);
+}
+#adminHelp {
+  margin-bottom: 6px;
+  padding: 9px 12px;
+  font-size: 14px;
+  background: var(--ink);
+  border-left: 3px solid var(--lime);
+}
+#chat:has(#say[hidden]) #adminHelp {
+  display: none;
+}
+#chat {
+  position: fixed;
+  bottom: 84px;
+  left: 18px;
+  z-index: 5;
+  width: min(92vw, 450px);
+  pointer-events: none;
+}
+#chat:has(#say:not([hidden])) {
+  pointer-events: auto;
+}
+#log div {
+  overflow-wrap: anywhere;
+  margin: 3px 0;
+  width: fit-content;
+  font-size: 14px;
+}
+#channel {
+  width: auto;
+}
+@media (max-width: 740px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 15px;
+    padding-top: 14px;
+  }
+  aside {
+    display: contents;
+  }
+  #newRoom {
+    order: -1;
+    margin-bottom: 0;
+  }
+  header {
+    padding: 12px 0;
+  }
+  #connection {
+    display: none;
+  }
+  #info {
+    max-width: 68vw;
+    font-size: 12px;
+  }
+  #tools {
+    gap: 5px;
+  }
+}
+#touchHelp,
+#chatButton,
+#sendChat,
+#closeChat {
+  display: none;
+}
+#hud {
+  z-index: 4;
+}
+#lobby {
+  z-index: 7;
+  overscroll-behavior: contain;
+}
+.panel,
+dialog {
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+body.overlay #hud,
+body:has(#settings:not([hidden])) #hud {
+  visibility: hidden;
+}
+body.touch #chatButton,
+body.touch #sendChat,
+body.touch #closeChat,
+body.touch #touchHelp {
+  display: block;
+}
+body.touch #gear span,
+body.touch #buy span,
+body.touch #keys {
+  display: none;
+}
+body.touch #gear::before {
+  content: "⚙";
+  font-size: 21px;
+  line-height: 1;
+}
+body.touch #tools,
+body.touch #buy {
+  top: max(5px, env(safe-area-inset-top));
+  bottom: auto;
+}
+body.touch #tools {
+  right: max(5px, env(safe-area-inset-right));
+  gap: 4px;
+}
+body.touch #buy {
+  right: calc(max(5px, env(safe-area-inset-right)) + 212px);
+}
+body.touch #tools button, body.touch #buy {
+  height: 40px;
+  min-width: 40px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+body.touch #mic {
+  max-width: 105px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.touch #info {
+  top: max(5px, env(safe-area-inset-top));
+  bottom: auto;
+  left: max(5px, env(safe-area-inset-left));
+  max-width: calc(
+    100vw - 285px - env(safe-area-inset-right) - env(safe-area-inset-left)
+  );
+  font-size: 11px;
+  padding: 4px 7px;
+}
+body.touch #notice {
+  top: 23%;
+  font-size: 12px;
+  padding: 4px 8px;
+  max-width: 65vw;
+  width: max-content;
+  text-align: center;
+}
+body.touch #chat {
+  top: 20%;
+  bottom: auto;
+  left: 6px;
+  width: min(45vw, 360px);
+}
+body.touch #log div {
+  font-size: 11px;
+  padding: 3px 6px;
+}
+body.touch #chat:has(#say[hidden]) #log div:not(:last-child) {
+  display: none;
+}
+body.touch #chat:has(#say:not([hidden])) {
+  top: calc(var(--visible-top, 0px) + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(96vw, 640px);
+  max-height: calc(var(--visible-height, 100dvh) - 8px);
+  background: #10171ef5;
+  padding: 6px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+body.touch #say {
+  gap: 4px;
+  flex: none;
+}
+body.touch #say > * {
+  height: 42px;
+  padding: 5px;
+  font-size: 14px;
+}
+body.touch #say #text {
+  font-size: 16px;
+  flex: 1;
+}
+body.touch #say button {
+  min-width: 40px;
+}
+body.touch #chat #adminHelp {
+  font-size: 11px;
+  padding: 4px 8px;
+}
+body.touch #touchHelp {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 10px 0;
+}
+body.touch #settings input[type="range"] {
+  height: 27px;
+}
+@media (max-width: 580px) {
+  body.touch #info {
+    top: 52px;
+    max-width: 95vw;
+  }
+  body.touch #notice {
+    top: 26%;
+  }
+  #lobby,
+  dialog,
+  .panel,
+  aside section,
+  aside form,
+  #room {
+    padding: 12px;
+  }
+  #lobby header {
+    padding: 2px 0 12px;
+    gap: 6px;
+  }
+  #lobby header svg {
+    width: 32px;
+  }
+  #lobby h2,
+  .panel h2 {
+    font-size: 20px;
+  }
+  .row,
+  .flex,
+  .actions {
+    gap: 6px;
+  }
+  .row {
+    padding: 9px;
+  }
+  #lobby button,
+  .panel button {
+    font-size: 13px;
+    padding: 10px 9px;
+    min-height: 42px;
+  }
+  #lobby input,
+  dialog input {
+    font-size: 16px;
+  }
+  #items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #lobby {
+    padding: 0 12px 20px;
+  }
+  header {
+    padding: 5px 0;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 0.8fr);
+    gap: 12px;
+    padding-top: 10px;
+  }
+  aside {
+    display: block;
+  }
+  .row,
+  aside section,
+  aside form,
+  #room,
+  .panel,
+  dialog {
+    padding: 10px;
+  }
+  #settings,
+  #shop {
+    width: min(94vw, 680px);
+  }
+  #settings:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+  }
+  #settings h2,
+  #settings .actions,
+  #keys,
+  #touchHelp {
+    grid-column: 1/-1;
+  }
+  #settings .actions {
+    position: sticky;
+    bottom: -10px;
+    background: #17222c;
+    padding: 5px 0;
+  }
+  #shop .flex {
+    position: sticky;
+    top: -10px;
+    background: #17222c;
+    padding: 4px 0;
+  }
+  #lobby h2,
+  .panel h2,
+  dialog h2 {
+    font-size: 18px;
+  }
+  label {
+    margin: 4px 0;
+    font-size: 13px;
+  }
+  button,
+  select,
+  input {
+    padding: 7px 9px;
+  }
+  #items {
+    margin: 6px 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #items button {
+    gap: 2px;
+    font-size: 13px;
+  }
+  #settings .actions button {
+    font-size: 13px;
+    min-height: 37px;
+  }
+}
+
