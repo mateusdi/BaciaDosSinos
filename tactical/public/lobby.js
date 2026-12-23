@@ -132,10 +132,7 @@ export function setupLobby({ ws, send, lock }) {
   };
   $("switchAuth").onclick = () => {
     register = !register;
-    $("loginLabel").textContent = register ? "Login" : "Login ou e-mail";
-    $("username").maxLength = register ? 24 : 254;
-    $("username").placeholder = register ? "De 3 a 24 caracteres" : "Seu login ou e-mail";
-    $("mailField").hidden = $("email").disabled = !register;
+    $("email").required = true;
     $("nicknameField").hidden = $("nickname").disabled = !register;
     $("email").required = register;
     $("password").value = "";
@@ -150,8 +147,8 @@ export function setupLobby({ ws, send, lock }) {
     e.preventDefault();
     send({
       type: register ? "register" : "login",
-      name: $("username").value.trim(),
-      email: register ? $("email").value.trim() : undefined,
+      name: $("email").value.trim(),
+      email: $("email").value.trim(),
       nickname: register ? $("nickname").value.trim() : undefined,
       password: $("password").value,
     });
@@ -292,6 +289,7 @@ export function setupLobby({ ws, send, lock }) {
         );
         $("nick").disabled = !!username;
         $("nick").value = username || "";
+        $("email").value = "";
         $("account").textContent = username
           ? username + " · Sair"
           : "Entrar ou cadastrar";

@@ -96,21 +96,11 @@
         <button id="closeLogin" aria-label="Fechar">×</button>
       </div>
       <form id="credentials">
-        <label
-          ><span id="loginLabel">Login ou e-mail</span><input
-            id="username"
-            type="text"
-            autocomplete="username"
-            placeholder="Seu login ou e-mail"
-            required
-            minlength="3"
-            maxlength="254"
-        /></label>
-        <label id="nicknameField" hidden>Nickname público (opcional)
-          <input id="nickname" placeholder="Gerar automaticamente" minlength="3" maxlength="24" disabled />
+        <label id="loginField">E-mail
+          <input id="email" type="email" autocomplete="email" maxlength="254" required />
         </label>
-        <label id="mailField" hidden>E-mail
-          <input id="email" type="email" maxlength="254" autocomplete="email" disabled />
+        <label id="nicknameField" hidden>Nickname público
+          <input id="nickname" placeholder="3 a 24 caracteres" minlength="3" maxlength="24" disabled />
         </label>
         <label
           >Senha<input
