@@ -248,7 +248,7 @@ sockets.on("connection", (socket, req) => {
       }
       return;
     }
-    if (["login", "register", "google", "logout"].includes(m.type)) {
+    if (["login", "register", "logout"].includes(m.type)) {
       if (r) return error(p, "Saia da sala para trocar de conta");
       if (now < p.authAt && m.type !== "logout")
         return error(p, "Aguarde um instante");
@@ -276,7 +276,9 @@ sockets.on("connection", (socket, req) => {
       } catch {
         error(
           p,
-          "Confira o cadastro, apelido e senha de pelo menos 8 caracteres",
+          m.type === "register"
+            ? "Confira login, nickname e e-mail. Eles devem ser válidos e estar disponíveis."
+            : "Confira o login ou e-mail e a senha.",
         );
       } finally {
         p.busy = false;

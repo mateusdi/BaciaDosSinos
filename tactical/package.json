@@ -7,7 +7,6 @@
     "test": "node --test test/*.mjs"
   },
   "dependencies": {
-    "google-auth-library": "^10.9.1",
     "pg": "^8.23.1",
     "three": "0.170.0",
     "ws": "^8.23.4"

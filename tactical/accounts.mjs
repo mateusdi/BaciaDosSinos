@@ -1,7 +1,7 @@
 ﻿import pg from "pg";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { OAuth2Client } from "google-auth-library";
+
 const derive = promisify(scrypt);
 const db = process.env.DATABASE_URL
   ? new pg.Pool({
@@ -11,48 +11,35 @@ const db = process.env.DATABASE_URL
     })
   : null;
 db?.on("error", () => console.error("PostgreSQL indisponível"));
-const googleClientId = db ? process.env.GOOGLE_CLIENT_ID || "" : "";
-export const config = { type: "config", accounts: !!db, googleClientId };
+export const config = { type: "config", accounts: !!db };
 export async function authenticate(m) {
-  if (!db) throw Error();
-  if (m.type === "google") {
-    if (!googleClientId || typeof m.credential !== "string") throw Error();
-    const token = await new OAuth2Client().verifyIdToken({
-      idToken: m.credential,
-      audience: googleClientId,
-    });
-    const { sub, name, email_verified } = token.getPayload();
-    if (!sub || !email_verified) throw Error();
-    return (
-      await db.query(
-        "INSERT INTO tactical_account(identity_key,nickname) VALUES($1,$2) ON CONFLICT(identity_key) DO UPDATE SET identity_key=EXCLUDED.identity_key RETURNING id,nickname",
-        ["google:" + sub, (name || "Jogador").slice(0, 24)],
-      )
-    ).rows[0];
-  }
-  const name = String(m.name || "").trim();
-  if (
-    !/^[\p{L}\p{N}_. -]{3,24}$/u.test(name) ||
-    typeof m.password !== "string" ||
-    m.password.length < 8 ||
-    m.password.length > 128
-  )
-    throw Error();
+  if (!db || typeof m.name !== "string" || typeof m.password !== "string" ||
+      m.password.length < 8 || m.password.length > 128) throw Error();
+  const name = m.name.trim();
+  const byEmail = m.type === "login" && name.includes("@");
+  const email = (byEmail ? name : String(m.email || "")).trim().toLowerCase();
+  if (!byEmail && !/^[\p{L}\p{N}_. -]{3,24}$/u.test(name)) throw Error();
+  if ((byEmail || m.type === "register") &&
+      (email.length > 254 || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(email))) throw Error();
   const key = "local:" + name.toLowerCase();
   if (m.type === "register") {
+    const nickname = String(m.nickname || "").trim() || "Jogador_" + randomBytes(4).toString("hex");
+    if (!/^[\p{L}\p{N}_. -]{3,24}$/u.test(nickname)) throw Error();
     const salt = randomBytes(16).toString("hex");
     const hash = await derive(m.password, salt, 64);
     return (
       await db.query(
-        "INSERT INTO tactical_account(identity_key,nickname,password_hash) VALUES($1,$2,$3) RETURNING id,nickname",
-        [key, name, salt + ":" + hash.toString("hex")],
+        "INSERT INTO tactical_account(identity_key,nickname,password_hash,email) VALUES($1,$2,$3,$4) RETURNING id,nickname",
+        [key, nickname, salt + ":" + hash.toString("hex"), email],
       )
     ).rows[0];
   }
   const user = (
     await db.query(
-      "SELECT id,nickname,password_hash FROM tactical_account WHERE identity_key=$1",
-      [key],
+      byEmail
+        ? "SELECT id,nickname,password_hash FROM tactical_account WHERE lower(email)=$1 AND password_hash IS NOT NULL"
+        : "SELECT id,nickname,password_hash FROM tactical_account WHERE identity_key=$1",
+      [byEmail ? email : key],
     )
   ).rows[0];
   const [salt, hash] = (user?.password_hash || "missing:").split(":");

@@ -126,8 +126,19 @@ export function setupLobby({ ws, send, lock }) {
     $("login").showModal();
   };
   $("closeLogin").onclick = $("guest").onclick = () => $("login").close();
+  $("login").onclose = () => {
+    $("credentials").reset();
+    if (register) $("switchAuth").click();
+  };
   $("switchAuth").onclick = () => {
     register = !register;
+    $("loginLabel").textContent = register ? "Login" : "Login ou e-mail";
+    $("username").maxLength = register ? 24 : 254;
+    $("username").placeholder = register ? "De 3 a 24 caracteres" : "Seu login ou e-mail";
+    $("mailField").hidden = $("email").disabled = !register;
+    $("nicknameField").hidden = $("nickname").disabled = !register;
+    $("email").required = register;
+    $("password").value = "";
     $("authTitle").textContent = $("authSubmit").textContent = register
       ? "Criar conta"
       : "Entrar";
@@ -139,7 +150,9 @@ export function setupLobby({ ws, send, lock }) {
     e.preventDefault();
     send({
       type: register ? "register" : "login",
-      name: $("email").value.trim(),
+      name: $("username").value.trim(),
+      email: register ? $("email").value.trim() : undefined,
+      nickname: register ? $("nickname").value.trim() : undefined,
       password: $("password").value,
     });
     $("password").value = "";
@@ -147,21 +160,6 @@ export function setupLobby({ ws, send, lock }) {
   function configure(m) {
     accountEnabled = m.accounts;
     $("credentials").hidden = $("switchAuth").hidden = !accountEnabled;
-    if (m.googleClientId && accountEnabled) {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.onload = () => {
-        window.google.accounts.id.initialize({
-          client_id: m.googleClientId,
-          callback: ({ credential }) => send({ type: "google", credential }),
-        });
-        window.google.accounts.id.renderButton($("google"), {
-          theme: "outline",
-          size: "large",
-        });
-      };
-      document.head.append(script);
-    }
   }
   function closeOverlay(resume = true) {
     view = "";

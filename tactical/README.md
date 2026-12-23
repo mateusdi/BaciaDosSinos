@@ -8,4 +8,4 @@ Em Bomba, T leva a carga a A ou B e segura E parado durante 3 s. CT desarma em 6
 
 Y abre chat geral e U chat da equipe. M habilita o microfone e V transmite. Administradores usam /players para consultar posições, /kick N, /mute N, /unmute N e /end na sala atual. O silenciamento bloqueia chat e sinalização de voz. Voz já conectada é ponto a ponto.
 
-As salas e inventários duram pela sessão. Os abates das contas são registrados no PostgreSQL. O cadastro local aceita apelido de 3 a 24 caracteres e senha de 8 a 128 caracteres.
+As salas e inventários duram pela sessão. Os abates das contas são registrados no PostgreSQL. O cadastro pede login de 3 a 24 caracteres, e-mail e senha de 8 a 128 caracteres. O nickname público é único e opcional (3 a 24 caracteres). Quando omitido, recebe um valor aleatório. Entre com login ou e-mail e senha, ou escolha visitante.

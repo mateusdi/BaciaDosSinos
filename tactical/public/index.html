@@ -97,15 +97,21 @@
       </div>
       <form id="credentials">
         <label
-          >Usuário<input
-            id="email"
+          ><span id="loginLabel">Login ou e-mail</span><input
+            id="username"
             type="text"
             autocomplete="username"
-            placeholder="De 3 a 24 caracteres"
+            placeholder="Seu login ou e-mail"
             required
             minlength="3"
-            maxlength="24"
+            maxlength="254"
         /></label>
+        <label id="nicknameField" hidden>Nickname público (opcional)
+          <input id="nickname" placeholder="Gerar automaticamente" minlength="3" maxlength="24" disabled />
+        </label>
+        <label id="mailField" hidden>E-mail
+          <input id="email" type="email" maxlength="254" autocomplete="email" disabled />
+        </label>
         <label
           >Senha<input
             id="password"
@@ -120,7 +126,7 @@
       </form>
       <button id="switchAuth">Criar conta</button>
       <button id="guest">Jogar como visitante</button>
-      <div id="google"></div>
+
       <p id="authMessage" role="status"></p>
     </dialog>
     <div id="hud" hidden>
